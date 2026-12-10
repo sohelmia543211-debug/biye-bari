@@ -7,17 +7,25 @@ import {
   genderLabel,
   maritalLabel,
   maritals,
-  religionLabel,
-  religions,
   type Gender,
   type Marital,
   type Religion,
 } from '@/lib/biodata-options'
 import { cn } from '@/lib/utils'
 
+export type ProfessionFilter =
+  | 'all'
+  | 'student'
+  | 'govt_job'
+  | 'private_job'
+  | 'business'
+  | 'teacher_alim'
+  | 'expat'
+
 export type Filters = {
   gender: Gender | 'all'
   religion: Religion | 'all'
+  professionCategory: ProfessionFilter
   marital: Marital | 'all'
   district: string
   ageMin: number
@@ -28,6 +36,7 @@ export type Filters = {
 export const defaultFilters: Filters = {
   gender: 'all',
   religion: 'all',
+  professionCategory: 'all',
   marital: 'all',
   district: 'all',
   ageMin: 18,
@@ -36,18 +45,39 @@ export const defaultFilters: Filters = {
 }
 
 const selectClass =
-  'w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30'
+  'w-full rounded-xl border border-stone-300/90 bg-white px-3 py-2.5 text-sm text-stone-800 outline-none transition focus:border-[#124541] focus:ring-2 focus:ring-[#124541]/20'
 
-export function FilterBar({ value, onChange }: { value: Filters; onChange: (f: Filters) => void }) {
-  const { t, l } = useLang()
-  const set = <K extends keyof Filters>(key: K, v: Filters[K]) => onChange({ ...value, [key]: v })
+export function FilterBar({
+  value,
+  onChange,
+}: {
+  value: Filters
+  onChange: (f: Filters) => void
+}) {
+  const { t, l, lang } = useLang()
+  const set = <K extends keyof Filters>(key: K, v: Filters[K]) =>
+    onChange({ ...value, [key]: v })
 
   const genderTabs: (Gender | 'all')[] = ['all', 'groom', 'bride']
 
+  const professionOptions: { value: ProfessionFilter; bn: string; en: string }[] = [
+    { value: 'student', bn: 'শিক্ষার্থী', en: 'Student' },
+    { value: 'govt_job', bn: 'সরকারি চাকরি', en: 'Government Job' },
+    { value: 'private_job', bn: 'বেসরকারি চাকরি / কর্পোরেট', en: 'Private Job / Corporate' },
+    { value: 'business', bn: 'ব্যবসা / উদ্যোক্তা', en: 'Business / Entrepreneur' },
+    { value: 'teacher_alim', bn: 'শিক্ষক / আলেম / ইমাম', en: 'Teacher / Scholar / Imam' },
+    { value: 'expat', bn: 'প্রবাসী', en: 'Expat / Abroad' },
+  ]
+
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-border bg-card p-4 shadow-sm sm:p-5">
+    <div className="flex flex-col gap-4 rounded-3xl border border-amber-900/15 bg-white/90 p-4 shadow-sm sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div role="radiogroup" aria-label={t('lookingFor')} className="grid grid-cols-3 gap-1 rounded-full bg-muted p-1 sm:w-80">
+        {/* Gender Selector: সব / পাত্র / পাত্রী */}
+        <div
+          role="radiogroup"
+          aria-label={t('lookingFor')}
+          className="grid grid-cols-3 gap-1 rounded-full bg-[#f3efe4] p-1 sm:w-80"
+        >
           {genderTabs.map((g) => (
             <button
               key={g}
@@ -57,7 +87,9 @@ export function FilterBar({ value, onChange }: { value: Filters; onChange: (f: F
               onClick={() => set('gender', g)}
               className={cn(
                 'rounded-full px-3 py-2 text-sm font-semibold transition-colors',
-                value.gender === g ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground',
+                value.gender === g
+                  ? 'bg-[#124541] text-[#faf7f0] shadow'
+                  : 'text-stone-600 hover:text-stone-900',
               )}
             >
               {g === 'all' ? t('all') : l(genderLabel[g])}
@@ -65,49 +97,92 @@ export function FilterBar({ value, onChange }: { value: Filters; onChange: (f: F
           ))}
         </div>
 
+        {/* Search Input (Code, Name, Profession, Education) */}
         <label className="relative flex-1 sm:max-w-sm">
           <span className="sr-only">{t('search')}</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400"
+            aria-hidden="true"
+          />
           <input
             type="search"
             value={value.query}
             onChange={(e) => set('query', e.target.value)}
-            placeholder={t('search')}
+            placeholder={
+              lang === 'bn'
+                ? 'বায়োডাটা কোড (BB-...), পেশা বা শিক্ষা খুঁজুন'
+                : 'Search code (BB-...), profession, or education'
+            }
             className={cn(selectClass, 'pl-9')}
           />
         </label>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {/* Profession / Category Filter */}
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted-foreground">{t('religion')}</span>
-          <select value={value.religion} onChange={(e) => set('religion', e.target.value as Filters['religion'])} className={selectClass}>
+          <span className="text-xs font-semibold text-stone-600">
+            {lang === 'bn' ? 'পেশা / ধরন' : 'Profession'}
+          </span>
+          <select
+            value={value.professionCategory}
+            onChange={(e) =>
+              set('professionCategory', e.target.value as ProfessionFilter)
+            }
+            className={selectClass}
+          >
             <option value="all">{t('all')}</option>
-            {religions.map((r) => (
-              <option key={r} value={r}>{l(religionLabel[r])}</option>
+            {professionOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {lang === 'bn' ? opt.bn : opt.en}
+              </option>
             ))}
           </select>
         </label>
+
+        {/* Marital Status */}
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted-foreground">{t('marital')}</span>
-          <select value={value.marital} onChange={(e) => set('marital', e.target.value as Filters['marital'])} className={selectClass}>
+          <span className="text-xs font-semibold text-stone-600">
+            {t('marital')}
+          </span>
+          <select
+            value={value.marital}
+            onChange={(e) => set('marital', e.target.value as Filters['marital'])}
+            className={selectClass}
+          >
             <option value="all">{t('all')}</option>
             {maritals.map((m) => (
-              <option key={m} value={m}>{l(maritalLabel[m])}</option>
+              <option key={m} value={m}>
+                {l(maritalLabel[m])}
+              </option>
             ))}
           </select>
         </label>
+
+        {/* District */}
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted-foreground">{t('district')}</span>
-          <select value={value.district} onChange={(e) => set('district', e.target.value)} className={selectClass}>
+          <span className="text-xs font-semibold text-stone-600">
+            {t('district')}
+          </span>
+          <select
+            value={value.district}
+            onChange={(e) => set('district', e.target.value)}
+            className={selectClass}
+          >
             <option value="all">{t('all')}</option>
             {districts.map((d) => (
-              <option key={d} value={d}>{d}</option>
+              <option key={d} value={d}>
+                {d}
+              </option>
             ))}
           </select>
         </label>
+
+        {/* Age Range */}
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted-foreground">{t('ageRange')}</span>
+          <span className="text-xs font-semibold text-stone-600">
+            {t('ageRange')}
+          </span>
           <div className="flex items-center gap-2">
             <input
               type="number"
@@ -118,7 +193,9 @@ export function FilterBar({ value, onChange }: { value: Filters; onChange: (f: F
               aria-label={`${t('ageRange')} ${t('ageMin')}`}
               className={selectClass}
             />
-            <span aria-hidden="true">–</span>
+            <span aria-hidden="true" className="text-stone-400">
+              –
+            </span>
             <input
               type="number"
               min={18}
@@ -130,13 +207,15 @@ export function FilterBar({ value, onChange }: { value: Filters; onChange: (f: F
             />
           </div>
         </div>
+
+        {/* Reset Button */}
         <div className="col-span-2 flex items-end lg:col-span-1">
           <button
             type="button"
             onClick={() => onChange(defaultFilters)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-border px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-secondary"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-[#faf8f3] px-3 py-2.5 text-sm font-semibold text-stone-700 transition-colors hover:border-[#124541]/40 hover:bg-emerald-50/50"
           >
-            <RotateCcw className="size-4" aria-hidden="true" />
+            <RotateCcw className="size-4 text-[#124541]" aria-hidden="true" />
             {t('reset')}
           </button>
         </div>

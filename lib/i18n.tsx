@@ -11,31 +11,43 @@ const dict = {
   addBiodata: { bn: 'বায়োডাটা যোগ করুন', en: 'Add biodata' },
   browse: { bn: 'বায়োডাটা দেখুন', en: 'Browse biodata' },
 
-  heroEyebrow: { bn: 'সকল ধর্মের মানুষের জন্য ঘটকালি', en: 'Matchmaking for every faith' },
-  heroTitle: { bn: 'আপনার জীবনসঙ্গী খুঁজুন, পরিবারের সম্মতিতে', en: 'Find your life partner, with your family’s blessing' },
+  heroEyebrow: {
+    bn: 'শুধু মুসলিম পাত্র-পাত্রীর জন্য • শালীন মাধ্যম',
+    en: 'Exclusively for Muslim brothers & sisters • Modest platform',
+  },
+  heroTitle: {
+    bn: 'শালীনতা ও পরিবারের সম্মতিতে জীবনসঙ্গী খুঁজুন',
+    en: 'Find your life partner with modesty and family consent',
+  },
   heroText: {
-    bn: 'মুসলিম, হিন্দু, খ্রিস্টান, বৌদ্ধ — সবার জন্য। পাত্র-পাত্রীর বায়োডাটা দেখুন, ধর্ম ও এলাকা অনুযায়ী বাছাই করুন, আর নিজের বায়োডাটা যোগ করুন।',
-    en: 'For Muslims, Hindus, Christians, Buddhists — everyone. Browse biodata, filter by faith and location, and add your own.',
+    bn: 'কলেজ, ভার্সিটি, মাদ্রাসা বা যেকোনো পেশার মুসলিম পাত্র-পাত্রীর জন্য ছবি ছাড়া পরিবারকেন্দ্রিক বায়োডাটা মাধ্যম। যোগ্যতা ও এলাকা অনুযায়ী বাছাই করুন, আর অভিভাবকের সম্মতিতে বায়োডাটা যোগ করুন।',
+    en: 'A photo-free, family-centered biodata platform for Muslim brides and grooms from college, university, madrasa, or any profession. Filter by background and district, and submit your biodata with family approval.',
   },
   heroImageAlt: {
-    bn: 'বিয়ের সাজে সাজানো ফুলের মালা ও হাতে মেহেদি',
-    en: 'Wedding flowers and hands decorated with henna',
+    bn: 'খিলান ফ্রেমে পবিত্র বন্ধনের প্রতীকী জ্যামিতিক নকশা',
+    en: 'Symbolic Islamic geometric arch motif representing sacred union',
   },
   statTotal: { bn: 'মোট বায়োডাটা', en: 'Total biodata' },
 
   filterTitle: { bn: 'বাছাই করুন', en: 'Filter' },
   lookingFor: { bn: 'যাকে খুঁজছেন', en: 'Looking for' },
   all: { bn: 'সব', en: 'All' },
-  religion: { bn: 'ধর্ম', en: 'Religion' },
+  religion: { bn: 'ধর্মীয় পটভূমি', en: 'Religious background' },
   marital: { bn: 'বৈবাহিক অবস্থা', en: 'Marital status' },
   district: { bn: 'জেলা', en: 'District' },
   ageRange: { bn: 'বয়স', en: 'Age' },
   ageMin: { bn: 'সর্বনিম্ন', en: 'Min' },
   ageMax: { bn: 'সর্বোচ্চ', en: 'Max' },
-  search: { bn: 'নাম, পেশা বা শিক্ষা দিয়ে খুঁজুন', en: 'Search name, profession or education' },
+  search: {
+    bn: 'নাম, কোড, পেশা বা শিক্ষা দিয়ে খুঁজুন',
+    en: 'Search name, code, profession or education',
+  },
   reset: { bn: 'রিসেট', en: 'Reset' },
   results: { bn: 'টি বায়োডাটা পাওয়া গেছে', en: 'biodata found' },
-  empty: { bn: 'এই বাছাইয়ে কোনো বায়োডাটা নেই। ফিল্টার পরিবর্তন করে দেখুন।', en: 'No biodata match these filters. Try changing them.' },
+  empty: {
+    bn: 'এই বাছাইয়ে কোনো বায়োডাটা নেই। ফিল্টার পরিবর্তন করে দেখুন।',
+    en: 'No biodata match these filters. Try changing them.',
+  },
   showFilters: { bn: 'ফিল্টার', en: 'Filters' },
 
   years: { bn: 'বছর', en: 'yrs' },
@@ -48,45 +60,51 @@ const dict = {
   age: { bn: 'বয়স', en: 'Age' },
   height: { bn: 'উচ্চতা', en: 'Height' },
   complexion: { bn: 'গায়ের রং', en: 'Complexion' },
-  education: { bn: 'শিক্ষা', en: 'Education' },
+  education: { bn: 'শিক্ষাগত যোগ্যতা', en: 'Education' },
   profession: { bn: 'পেশা', en: 'Profession' },
   income: { bn: 'মাসিক আয়', en: 'Monthly income' },
   father: { bn: 'পিতা', en: 'Father' },
   mother: { bn: 'মাতা', en: 'Mother' },
   siblings: { bn: 'ভাই-বোন', en: 'Siblings' },
-  about: { bn: 'নিজের সম্পর্কে', en: 'About' },
+  about: { bn: 'নিজের সম্পর্কে ও দ্বীনি চর্চা', en: 'About & daily practice' },
   expectation: { bn: 'যেমন জীবনসঙ্গী চাই', en: 'Partner expectations' },
-  phone: { bn: 'অভিভাবকের মোবাইল নম্বর', en: 'Guardian’s mobile number' },
+  phone: { bn: 'অভিভাবকের মোবাইল / WhatsApp নম্বর', en: 'Guardian’s mobile / WhatsApp number' },
   phoneHint: {
-    bn: 'নম্বরটি সাইটে প্রকাশ হবে না, শুধু ঘটক যোগাযোগের জন্য ব্যবহার করবেন।',
-    en: 'Not shown publicly — only our matchmaker uses it to contact you.',
+    bn: 'নম্বরটি জনসমক্ষে প্রকাশ হবে না; শুধু অভিভাবক বা মধ্যস্থতার মাধ্যমে যোগাযোগের জন্য সংরক্ষিত থাকবে।',
+    en: 'Not displayed publicly — kept strictly for guardian-led or mediated communication.',
   },
   choose: { bn: 'বাছাই করুন', en: 'Select' },
 
   sectionBasic: { bn: 'মূল তথ্য', en: 'Basic info' },
   sectionCareer: { bn: 'শিক্ষা ও পেশা', en: 'Education & career' },
   sectionFamily: { bn: 'পারিবারিক তথ্য', en: 'Family' },
-  sectionMore: { bn: 'আরও কিছু', en: 'More' },
+  sectionMore: { bn: 'অতিরিক্ত তথ্য ও অভিভাবক', en: 'Additional details & guardian' },
 
-  formTitle: { bn: 'নতুন বায়োডাটা যোগ করুন', en: 'Add a new biodata' },
+  formTitle: { bn: 'নতুন মুসলিম বায়োডাটা যোগ করুন', en: 'Add a new Muslim biodata' },
   formText: {
     bn: '* চিহ্নিত ঘরগুলো অবশ্যই পূরণ করুন। জমা দেওয়ার পর বায়োডাটা তালিকায় দেখা যাবে।',
-    en: 'Fields marked * are required. Your biodata appears in the list after submitting.',
+    en: 'Fields marked * are required. Your biodata appears in the directory after submission.',
   },
   submit: { bn: 'জমা দিন', en: 'Submit' },
   submitting: { bn: 'জমা হচ্ছে...', en: 'Submitting...' },
-  success: { bn: 'আপনার বায়োডাটা সফলভাবে যোগ হয়েছে।', en: 'Your biodata has been added.' },
-  errorGeneric: { bn: 'কিছু তথ্য সঠিক নয়। আবার দেখে নিন।', en: 'Some details are invalid. Please check again.' },
+  success: {
+    bn: 'আপনার বায়োডাটা সফলভাবে জমা হয়েছে।',
+    en: 'Your biodata has been submitted.',
+  },
+  errorGeneric: {
+    bn: 'কিছু তথ্য সঠিক নয়। আবার দেখে নিন।',
+    en: 'Some details are invalid. Please check again.',
+  },
 
   contactTitle: { bn: 'আগ্রহী?', en: 'Interested?' },
   contactText: {
-    bn: 'এই বায়োডাটার নম্বর উল্লেখ করে আমাদের ইমেইল করুন, ঘটক দুই পরিবারের মধ্যে যোগাযোগ করিয়ে দেবেন।',
-    en: 'Email us quoting this biodata number and our matchmaker will connect both families.',
+    bn: 'এই বায়োডাটার কোড/নম্বর উল্লেখ করে অভিভাবকের মাধ্যমে যোগাযোগ করুন; শালীনতা ও গোপনীয়তা বজায় রেখে দুই পরিবারের মধ্যে সমন্বয় করা হবে।',
+    en: 'Reach out quoting this biodata code so guardians can coordinate respectfully with full privacy.',
   },
 
   footerText: {
-    bn: 'বিশ্বাস, সম্মান ও পরিবারের সম্মতিতে — সকল ধর্মের মানুষের জন্য।',
-    en: 'Built on trust, respect and family consent — for people of every faith.',
+    bn: 'শালীনতা, আমানত ও পরিবারের সম্মতিতে — মুসলিম পাত্র-পাত্রীর জন্য।',
+    en: 'Built on modesty, trust and family consent — for Muslim brothers and sisters.',
   },
 } satisfies Record<string, Localized>
 

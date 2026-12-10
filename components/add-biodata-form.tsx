@@ -18,7 +18,17 @@ import {
 const inputClass =
   'w-full rounded-xl border border-input bg-background px-3 py-2.5 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/30'
 
-function Field({ label, required, children, hint }: { label: string; required?: boolean; children: ReactNode; hint?: string }) {
+function Field({
+  label,
+  required,
+  children,
+  hint,
+}: {
+  label: string
+  required?: boolean
+  children: ReactNode
+  hint?: string
+}) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-sm font-semibold">
@@ -32,7 +42,7 @@ function Field({ label, required, children, hint }: { label: string; required?: 
 }
 
 export function AddBiodataForm({ onDone }: { onDone: () => void }) {
-  const { t, l } = useLang()
+  const { t, l, lang } = useLang()
   const router = useRouter()
   const [state, action, pending] = useActionState<AddBiodataState, FormData>(addBiodata, null)
 
@@ -45,6 +55,11 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
       <div className="flex flex-col items-center gap-4 py-8 text-center">
         <CheckCircle2 className="size-12 text-primary" aria-hidden="true" />
         <p className="font-serif text-xl">{t('success')}</p>
+        <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
+          {lang === 'bn'
+            ? 'পরবর্তীতে নিজের মোবাইল নম্বর ও ৮ ডিজিট পাসওয়ার্ড দিয়ে “আমার বায়োডাটা” পেজ থেকে তথ্য এডিট বা ডিলিট করতে পারবেন।'
+            : 'You can edit or delete this biodata anytime from “My Biodata” using your mobile number and 8-digit password.'}
+        </p>
         <button
           type="button"
           onClick={onDone}
@@ -150,13 +165,67 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
         {area('about', 600)}
         {area('expectation', 600)}
         <Field label={t('phone')} required hint={t('phoneHint')}>
-          <input name="phone" type="tel" required maxLength={20} pattern="\+?[0-9\s\-]{8,20}" inputMode="tel" className={inputClass} />
+          <input
+            name="phone"
+            type="tel"
+            required
+            maxLength={20}
+            pattern="\+?[0-9\s\-]{8,20}"
+            inputMode="tel"
+            className={inputClass}
+          />
         </Field>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field
+            label={lang === 'bn' ? 'মালিকানা মোবাইল নম্বর (এডিট/ডিলিটের জন্য)' : 'Owner Mobile (For Edit/Delete)'}
+            required
+            hint={
+              lang === 'bn'
+                ? 'এই নম্বর দিয়ে “আমার বায়োডাটা” পেজে ঢুকবেন।'
+                : 'Used to find your biodata on “My Biodata”.'
+            }
+          >
+            <input
+              name="owner_phone"
+              type="tel"
+              required
+              maxLength={20}
+              pattern="\+?[0-9\s\-]{8,20}"
+              inputMode="tel"
+              placeholder="01XXXXXXXXX"
+              className={inputClass}
+            />
+          </Field>
+
+          <Field
+            label={lang === 'bn' ? '৮ ডিজিট পাসওয়ার্ড *' : '8-Digit Password *'}
+            required
+            hint={
+              lang === 'bn'
+                ? 'মনে রাখুন—পরে বায়োডাটা এডিট বা ডিলিট করতে লাগবে।'
+                : 'Save this—required later to edit or delete.'
+            }
+          >
+            <input
+              name="access_password"
+              type="password"
+              required
+              minLength={8}
+              maxLength={32}
+              placeholder="12345678"
+              className={inputClass}
+            />
+          </Field>
+        </div>
       </fieldset>
 
       {state && !state.ok && (
-        <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
-          {t('errorGeneric')}
+        <p
+          role="alert"
+          className="rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+        >
+          {t('errorGeneric')} {state.error ? `(${state.error})` : ''}
         </p>
       )}
 

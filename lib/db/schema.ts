@@ -19,5 +19,7 @@ export const biodatas = pgTable('biodatas', {
   about: text('about').notNull().default(''),
   expectation: text('expectation').notNull().default(''),
   contactPhone: text('contact_phone').notNull(),
+  ownerPhone: text('owner_phone').notNull().default(''),
+  accessPassword: text('access_password').notNull().default(''),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
