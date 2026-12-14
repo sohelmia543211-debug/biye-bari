@@ -11,13 +11,14 @@ import {
   type PublicBiodata,
 } from '@/lib/biodata-options'
 import { useLang } from '@/lib/i18n'
+import { supabase } from '@/lib/supabase'
 
 type EditableBiodata = PublicBiodata & {
   owner_phone?: string
   access_password?: string
 }
 
-// পাসওয়ার্ড ভুলে গেলে সাহায্যের জন্য আপনার WhatsApp নম্বর ('+' ছাড়া)
+// পাসওয়ার্ড ভুলে গেলে সাহায্যের জন্য আপনার WhatsApp নম্বর ('+' ছাড়া)
 const SUPPORT_WHATSAPP = '8801700000000'
 
 export default function MyBiodataPage() {
@@ -29,6 +30,38 @@ export default function MyBiodataPage() {
   const [statusMsg, setStatusMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
+
+  const handleGoogleLogin = async () => {
+    setErrorMsg('')
+    setStatusMsg('')
+    setGoogleLoading(true)
+
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=/my-biodata`,
+        },
+      })
+
+      if (error) {
+        setErrorMsg(
+          lang === 'bn'
+            ? `Google লগইনে সমস্যা হয়েছে: ${error.message}`
+            : `Google sign-in failed: ${error.message}`,
+        )
+        setGoogleLoading(false)
+      }
+    } catch {
+      setErrorMsg(
+        lang === 'bn'
+          ? 'Google লগইন শুরু করা যায়নি। আবার চেষ্টা করুন।'
+          : 'Unable to start Google sign-in. Please try again.',
+      )
+      setGoogleLoading(false)
+    }
+  }
 
   const handleFindBiodata = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -48,7 +81,7 @@ export default function MyBiodataPage() {
       return
     }
 
-    // TODO: Supabase `biodata` টেবিল থেকে owner_phone ও access_password মিলিয়ে তথ্য আনুন
+    // TODO: Supabase `biodata` টেবিল থেকে owner_phone ও access_password মিলিয়ে তথ্য আনুন
     setErrorMsg(
       lang === 'bn'
         ? 'ডাটাবেস কানেক্ট করলে মোবাইল নম্বর ও পাসওয়ার্ড যাচাই করে আপনার বায়োডাটা লোড হবে।'
@@ -61,7 +94,7 @@ export default function MyBiodataPage() {
     if (!record) return
 
     setErrorMsg('')
-    // TODO: Supabase `biodata` টেবিলের `id` দিয়ে তথ্য update করুন
+    // TODO: Supabase `biodata` টেবিলের `id` দিয়ে তথ্য update করুন
     setStatusMsg(
       lang === 'bn'
         ? `বায়োডাটা ${biodataCode(record.id)}-এর তথ্য সফলভাবে আপডেট করা হয়েছে।`
@@ -78,7 +111,7 @@ export default function MyBiodataPage() {
     }
 
     setErrorMsg('')
-    // TODO: Supabase `biodata` টেবিল থেকে `id` দিয়ে delete করুন
+    // TODO: Supabase `biodata` টেবিল থেকে `id` দিয়ে delete করুন
     setStatusMsg(
       lang === 'bn'
         ? `বায়োডাটা ${biodataCode(record.id)} ডিলিট করা হয়েছে।`
@@ -116,11 +149,28 @@ export default function MyBiodataPage() {
           </h1>
           <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
             {lang === 'bn'
-              ? 'শুধু আপনার মোবাইল নম্বর ও ৮ ডিজিটের পাসওয়ার্ড দিয়ে বায়োডাটা খুঁজে এডিট বা ডিলিট করতে পারবেন।'
-              : 'Enter your mobile number and 8-digit password to edit or delete your biodata.'}
+              ? 'Google দিয়ে দ্রুত লগইন করুন অথবা মোবাইল নম্বর ও ৮ ডিজিটের পাসওয়ার্ড দিয়ে বায়োডাটা খুঁজে এডিট বা ডিলিট করুন।'
+              : 'Sign in quickly with Google, or enter your mobile number and 8-digit password to edit or delete your biodata.'}
           </p>
 
-          <form onSubmit={handleFindBiodata} className="mt-5 flex flex-col gap-4">
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              disabled={googleLoading}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:opacity-60 sm:w-auto"
+            >
+              {googleLoading
+                ? lang === 'bn'
+                  ? 'Google-এ নিয়ে যাওয়া হচ্ছে...'
+                  : 'Redirecting to Google...'
+                : lang === 'bn'
+                  ? 'Google দিয়ে লগইন করুন'
+                  : 'Continue with Google'}
+            </button>
+          </div>
+
+          <form onSubmit={handleFindBiodata} className="mt-5 flex flex-col gap-4 border-t border-stone-100 pt-5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs font-semibold text-stone-600">
                 <span>{lang === 'bn' ? 'মোবাইল নম্বর *' : 'Mobile Number *'}</span>
