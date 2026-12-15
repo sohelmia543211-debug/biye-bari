@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Coins, Languages, PhoneCall, Plus, ShieldCheck, Sparkles, UserCheck } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
+import { supabase } from '@/lib/supabase'
 import { biodataCode, type PublicBiodata } from '@/lib/biodata-options'
 import {
   FilterBar,
@@ -13,7 +15,6 @@ import {
 } from './filter-bar'
 import { BiodataCard } from './biodata-card'
 import { BiodataDetail } from './biodata-detail'
-import { AddBiodataForm } from './add-biodata-form'
 import { Modal } from './modal'
 
 type TrackFilter = 'all' | 'madrasa' | 'college_uni' | 'career'
@@ -43,7 +44,6 @@ function matchesTrack(item: PublicBiodata, track: TrackFilter): boolean {
     return (
       text.includes('কলেজ') ||
       text.includes('ভার্সিটি') ||
-      text.includes('বিশ্ববিদ্যালয়') ||
       text.includes('বিশ্ববিদ্যালয়') ||
       text.includes('অনার্স') ||
       text.includes('b.sc') ||
@@ -130,100 +130,199 @@ function matchesProfession(item: PublicBiodata, category: ProfessionFilter): boo
 
 function ModestUnionSymbolicArtwork() {
   return (
-    <div className="relative mx-auto w-full max-w-[340px] sm:max-w-sm">
+    <div className="relative mx-auto w-full max-w-[350px] sm:max-w-sm">
       <div
         aria-hidden="true"
-        className="absolute -inset-2.5 rounded-[2rem] bg-gradient-to-br from-amber-500/20 via-[#154c48]/10 to-emerald-900/10 blur-xl"
+        className="absolute -inset-2.5 rounded-[2rem] bg-gradient-to-br from-[#D4AF37]/25 via-[#7A1C24]/15 to-[#D4AF37]/10 blur-xl"
       />
 
-      <div className="relative overflow-hidden rounded-[1.5rem] border border-amber-500/35 bg-gradient-to-b from-[#0f3d3a] via-[#154c48] to-[#0c2f2d] p-4 text-[#faf7f0] shadow-xl sm:rounded-[1.75rem] sm:p-6">
+      <div className="relative overflow-hidden rounded-[1.5rem] border border-[#D4AF37]/50 bg-gradient-to-b from-[#69141C] via-[#7A1C24] to-[#4F0E14] p-4 text-[#FDF8F2] shadow-xl sm:rounded-[1.75rem] sm:p-6">
         <svg
-          viewBox="0 0 320 205"
-          className="h-auto w-full text-amber-300/90"
+          viewBox="0 0 320 220"
+          className="h-auto w-full text-[#F5D77F]"
           role="img"
-          aria-label="ইসলামিক খিলান ও জ্যামিতিক নকশা"
+          aria-label="দোলনায় বসা জামাই ও বউয়ের মুখাবয়বহীন শালীন ভেক্টর চিত্র"
         >
           <defs>
             <linearGradient id="goldUnionGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#fde68a" stopOpacity="0.96" />
-              <stop offset="50%" stopColor="#eab308" stopOpacity="0.75" />
-              <stop offset="100%" stopColor="#fef3c7" stopOpacity="0.94" />
+              <stop offset="0%" stopColor="#F9E59E" stopOpacity="0.98" />
+              <stop offset="50%" stopColor="#D4AF37" stopOpacity="0.88" />
+              <stop offset="100%" stopColor="#FCEEC2" stopOpacity="0.98" />
+            </linearGradient>
+            <linearGradient id="attireFill" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#F7E3A1" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#D4AF37" stopOpacity="0.12" />
             </linearGradient>
           </defs>
 
-          {/* Outer Frame & Mihrab Arch */}
           <rect
             x="10"
-            y="10"
+            y="8"
             width="300"
-            height="185"
+            height="202"
             rx="18"
             fill="none"
             stroke="url(#goldUnionGrad)"
             strokeWidth="1.2"
-            strokeOpacity="0.55"
+            strokeOpacity="0.6"
           />
           <path
-            d="M58 182 L58 102 C58 56 102 28 160 17 C218 28 262 56 262 102 L262 182"
-            fill="rgba(255,255,255,0.03)"
+            d="M42 198 L42 98 C42 50 92 22 160 13 C228 22 278 50 278 98 L278 198"
+            fill="rgba(212, 175, 55, 0.05)"
             stroke="url(#goldUnionGrad)"
-            strokeWidth="1.5"
-          />
-          <path
-            d="M78 182 L78 107 C78 68 114 45 160 34 C206 45 242 68 242 107 L242 182"
-            fill="none"
-            stroke="url(#goldUnionGrad)"
-            strokeWidth="0.9"
-            strokeDasharray="4 4"
-            strokeOpacity="0.65"
+            strokeWidth="1.4"
           />
 
-          {/* Centered Islamic Star & Ring Motif */}
-          <g transform="translate(160, 112)">
-            <rect
-              x="-28"
-              y="-28"
-              width="56"
-              height="56"
-              fill="rgba(253, 224, 71, 0.06)"
+          <circle cx="160" cy="30" r="4" fill="#F9E59E" />
+          <line
+            x1="160"
+            y1="34"
+            x2="86"
+            y2="162"
+            stroke="url(#goldUnionGrad)"
+            strokeWidth="1.5"
+            strokeDasharray="3 2"
+          />
+          <line
+            x1="160"
+            y1="34"
+            x2="234"
+            y2="162"
+            stroke="url(#goldUnionGrad)"
+            strokeWidth="1.5"
+            strokeDasharray="3 2"
+          />
+
+          <circle cx="132" cy="82" r="2.8" fill="#F9E59E" />
+          <circle cx="112" cy="116" r="2.8" fill="#D4AF37" />
+          <circle cx="188" cy="82" r="2.8" fill="#F9E59E" />
+          <circle cx="208" cy="116" r="2.8" fill="#D4AF37" />
+
+          <path
+            d="M160 66 L162.4 71.6 L168 74 L162.4 76.4 L160 82 L157.6 76.4 L152 74 L157.6 71.6 Z"
+            fill="#F9E59E"
+          />
+
+          <g>
+            <ellipse
+              cx="128"
+              cy="95"
+              rx="11"
+              ry="13"
+              fill="#5B1219"
               stroke="url(#goldUnionGrad)"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M115 92 C115 80 121 75 128 75 C135 75 141 80 141 92 C136 89 120 89 115 92 Z"
+              fill="#D4AF37"
+              stroke="#FFF3C4"
+              strokeWidth="1"
+            />
+            <path
+              d="M119 85 Q128 80 137 85"
+              fill="none"
+              stroke="#7A1C24"
               strokeWidth="1.2"
             />
-            <rect
-              x="-28"
-              y="-28"
-              width="56"
-              height="56"
-              transform="rotate(45)"
-              fill="rgba(253, 224, 71, 0.06)"
-              stroke="url(#goldUnionGrad)"
-              strokeWidth="1.2"
+            <path
+              d="M128 75 C126 69 130 66 132 70 C131 73 129 74 128 75 Z"
+              fill="#F9E59E"
             />
-            <circle
-              cx="0"
-              cy="0"
-              r="14"
-              fill="#0f3d3a"
+            <path
+              d="M106 161 L109 124 C110 114 118 110 128 110 C138 110 146 114 147 124 L150 161 Z"
+              fill="url(#attireFill)"
+              stroke="url(#goldUnionGrad)"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M123 110 L128 116 L133 110 M128 116 L128 158"
+              fill="none"
+              stroke="#F9E59E"
+              strokeWidth="1.3"
+              strokeLinecap="round"
+            />
+            <path
+              d="M114 113 Q126 132 145 142"
+              fill="none"
+              stroke="#F9E59E"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </g>
+
+          <g>
+            <path
+              d="M174 161 C172 132 174 96 181 84 C185 78 190 76 194 76 C198 76 203 78 207 84 C214 96 216 132 214 161 Z"
+              fill="url(#attireFill)"
+              stroke="url(#goldUnionGrad)"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+            <ellipse
+              cx="194"
+              cy="96"
+              rx="10.5"
+              ry="12.5"
+              fill="#5B1219"
               stroke="url(#goldUnionGrad)"
               strokeWidth="1.4"
             />
-            <circle cx="0" cy="0" r="4.5" fill="#fde68a" />
+            <path
+              d="M183.5 95 C183.5 85 188 81 194 81 C200 81 204.5 85 204.5 95"
+              fill="none"
+              stroke="#F9E59E"
+              strokeWidth="1.5"
+            />
+            <circle cx="194" cy="83.5" r="2.2" fill="#F9E59E" />
+            <path
+              d="M184 103 Q194 111 204 103"
+              fill="none"
+              stroke="url(#goldUnionGrad)"
+              strokeWidth="1.4"
+            />
+            <path
+              d="M177 161 L182 118 C184 112 189 110 194 110 C199 110 204 112 206 118 L211 161 Z"
+              fill="rgba(249, 229, 158, 0.12)"
+              stroke="url(#goldUnionGrad)"
+              strokeWidth="1.4"
+            />
+            <path
+              d="M186 122 L183 160 M194 122 L194 160 M202 122 L205 160"
+              stroke="#F9E59E"
+              strokeWidth="0.9"
+              strokeOpacity="0.65"
+            />
           </g>
 
-          {/* Corner Accents */}
-          <path
-            d="M24 36 L36 24 M284 24 L296 36 M24 169 L36 181 M284 181 L296 169"
+          <rect
+            x="76"
+            y="161"
+            width="168"
+            height="9"
+            rx="4.5"
+            fill="#D4AF37"
+            fillOpacity="0.32"
             stroke="url(#goldUnionGrad)"
-            strokeWidth="1.4"
-            strokeLinecap="round"
+            strokeWidth="1.6"
           />
+          <path
+            d="M90 170 Q125 183 160 170 Q195 183 230 170"
+            fill="none"
+            stroke="url(#goldUnionGrad)"
+            strokeWidth="1.2"
+          />
+          <circle cx="125" cy="177" r="2.5" fill="#F9E59E" />
+          <circle cx="160" cy="172" r="3" fill="#F9E59E" />
+          <circle cx="195" cy="177" r="2.5" fill="#F9E59E" />
         </svg>
 
-        <div className="mt-2.5 border-t border-amber-300/20 pt-3.5 text-center">
-          <p className="text-xs font-semibold tracking-wide text-amber-300">
+        <div className="mt-2 border-t border-[#D4AF37]/30 pt-3 text-center">
+          <p className="text-xs font-semibold tracking-wide text-[#F3D37A]">
             পবিত্র নিকাহ • শালীনতা • বরকত
           </p>
-          <p className="mt-1.5 text-xs leading-relaxed text-emerald-50/90 sm:text-sm">
+          <p className="mt-1 text-xs leading-relaxed text-[#FDF8F2]/90 sm:text-sm">
             শালীনতা ও পরিবারের সম্মতিতে পবিত্র নিকাহর সুন্দর সূচনা—শুধু মুসলিম ভাই-বোনদের জন্য।
           </p>
         </div>
@@ -234,11 +333,11 @@ function ModestUnionSymbolicArtwork() {
 
 export function BiodataApp({ items }: { items: PublicBiodata[] }) {
   const { t, lang, toggle } = useLang()
+  const router = useRouter()
   const [filters, setFilters] = useState<Filters>(defaultFilters)
   const [track, setTrack] = useState<TrackFilter>('all')
   const [selected, setSelected] = useState<PublicBiodata | null>(null)
-  const [adding, setAdding] = useState(false)
-  const [formKey, setFormKey] = useState(0)
+  const [checkingAuthForAdd, setCheckingAuthForAdd] = useState(false)
 
   // Coin system state
   const [coins, setCoins] = useState<number>(0)
@@ -307,9 +406,25 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
   const coinDisplay =
     lang === 'bn' ? coins.toLocaleString('bn-BD') : String(coins)
 
-  const openAdd = () => {
-    setFormKey((k) => k + 1)
-    setAdding(true)
+  // লগইন করা থাকলে সরাসরি /add-biodata পেজে পাঠাবে; লগইন না থাকলে /my-biodata পেজে পাঠাবে
+  const openAdd = async () => {
+    if (checkingAuthForAdd) return
+    setCheckingAuthForAdd(true)
+
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!user) {
+        router.push('/my-biodata')
+        return
+      }
+
+      router.push('/add-biodata')
+    } finally {
+      setCheckingAuthForAdd(false)
+    }
   }
 
   const handleCoinPurchase = (e: React.FormEvent) => {
@@ -354,22 +469,23 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
   ]
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#faf8f3] text-stone-800">
-      {/* Top Islamic-Themed Header */}
-      <header className="no-print sticky top-0 z-30 border-b border-amber-900/15 bg-[#faf8f3]/95 backdrop-blur">
+    <div className="flex min-h-dvh flex-col bg-[#FDF8F2] text-[#2A1418]">
+      {/* Top Royal Maroon & Gold Header */}
+      <header className="no-print sticky top-0 z-30 border-b border-[#D4AF37]/35 bg-[#FDF8F2]/95 backdrop-blur">
+        <div className="h-1 w-full bg-gradient-to-r from-[#7A1C24] via-[#D4AF37] to-[#7A1C24]" />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
           <a href="#" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <span
               aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-amber-400/50 bg-[#124541] font-serif text-base font-semibold text-amber-200 shadow-2xs sm:size-10 sm:text-lg"
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/70 bg-[#7A1C24] font-serif text-base font-semibold text-[#F7E7B4] shadow-2xs sm:size-10 sm:text-lg"
             >
               {lang === 'bn' ? 'ব' : 'B'}
             </span>
             <div className="flex min-w-0 flex-col">
-              <span className="truncate font-serif text-lg font-semibold leading-none text-[#124541] sm:text-xl">
+              <span className="truncate font-serif text-lg font-bold leading-none text-[#7A1C24] sm:text-xl">
                 {t('brand')}
               </span>
-              <span className="mt-0.5 truncate text-[10px] font-medium text-amber-800/80 sm:text-[11px]">
+              <span className="mt-0.5 truncate text-[10px] font-medium text-[#9A7418] sm:text-[11px]">
                 {lang === 'bn' ? 'মুসলিম পরিবারকেন্দ্রিক ম্যাট্রিমনি' : 'Muslim Family Matrimony'}
               </span>
             </div>
@@ -379,9 +495,9 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
             {/* My Biodata Link */}
             <Link
               href="/my-biodata"
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#124541]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#124541] transition hover:bg-emerald-50/60 sm:text-sm"
+              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D4AF37]/50 bg-white px-3 py-1.5 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#7A1C24]/5 sm:text-sm"
             >
-              <UserCheck className="size-3.5 text-[#124541] sm:size-4" aria-hidden="true" />
+              <UserCheck className="size-3.5 text-[#C59B27] sm:size-4" aria-hidden="true" />
               <span>{lang === 'bn' ? 'আমার বায়োডাটা' : 'My Biodata'}</span>
             </Link>
 
@@ -392,10 +508,10 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
                 setCoinSuccessMsg('')
                 setCoinModalOpen(true)
               }}
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-500/45 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-[#124541] transition hover:bg-amber-100/80 sm:text-sm"
+              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D4AF37]/65 bg-[#FAF0D7] px-3 py-1.5 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#F5E4BC] sm:text-sm"
               title={lang === 'bn' ? 'কয়েন ব্যালেন্স ও রিচার্জ' : 'Coin balance & top-up'}
             >
-              <Coins className="size-3.5 text-amber-600 sm:size-4" aria-hidden="true" />
+              <Coins className="size-3.5 text-[#C59B27] sm:size-4" aria-hidden="true" />
               <span>
                 {lang === 'bn' ? `${coinDisplay} কয়েন` : `${coinDisplay} Coins`}
               </span>
@@ -404,19 +520,20 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
             <button
               type="button"
               onClick={toggle}
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 transition hover:border-[#124541]/40 hover:bg-emerald-50/50 sm:px-3 sm:text-sm"
+              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D4AF37]/45 bg-white px-2.5 py-1.5 text-xs font-medium text-[#4A262D] transition hover:border-[#7A1C24]/40 hover:bg-[#FDF8F2] sm:px-3 sm:text-sm"
               aria-label={lang === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন'}
             >
-              <Languages className="size-3.5 text-[#124541] sm:size-4" aria-hidden="true" />
+              <Languages className="size-3.5 text-[#7A1C24] sm:size-4" aria-hidden="true" />
               {t('switchLang')}
             </button>
 
             <button
               type="button"
               onClick={openAdd}
-              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#124541] px-4 py-2 text-sm font-semibold text-[#faf7f0] shadow-2xs transition hover:bg-[#0d3532] sm:flex"
+              disabled={checkingAuthForAdd}
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#7A1C24] px-4 py-2 text-sm font-semibold text-[#FDF8F2] shadow-2xs transition hover:bg-[#5E131A] disabled:opacity-60 sm:flex"
             >
-              <Plus className="size-4 text-amber-300" aria-hidden="true" />
+              <Plus className="size-4 text-[#D4AF37]" aria-hidden="true" />
               {t('addBiodata')}
             </button>
           </div>
@@ -425,43 +542,44 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-amber-900/10 bg-gradient-to-b from-[#f3efe4] via-[#faf8f3] to-[#faf8f3]">
+        <section className="relative overflow-hidden border-b border-[#D4AF37]/25 bg-gradient-to-b from-[#F7EFE3] via-[#FDF8F2] to-[#FDF8F2]">
           <div className="mx-auto flex max-w-6xl flex-col-reverse items-center gap-7 px-4 pt-6 pb-8 sm:gap-10 sm:pt-8 sm:pb-10 md:flex-row md:py-14">
             <div className="flex w-full flex-1 flex-col gap-3.5 sm:gap-4">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold text-[#124541] sm:px-3.5 sm:text-xs">
-                  <Sparkles className="size-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+                <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#D4AF37]/55 bg-[#D4AF37]/12 px-3 py-1 text-[11px] font-semibold text-[#7A1C24] sm:px-3.5 sm:text-xs">
+                  <Sparkles className="size-3.5 shrink-0 text-[#C59B27]" aria-hidden="true" />
                   {lang === 'bn'
                     ? 'শুধু মুসলিম পাত্র-পাত্রীর জন্য • ছবি ছাড়া শালীন মাধ্যম'
                     : 'Exclusively for Muslims • Modest & Photo-Free'}
                 </span>
-                <span className="inline-flex w-fit items-center gap-1 rounded-full border border-emerald-900/15 bg-white/85 px-2.5 py-1 text-[11px] font-medium text-stone-700 sm:px-3 sm:text-xs">
-                  <ShieldCheck className="size-3.5 shrink-0 text-[#124541]" aria-hidden="true" />
+                <span className="inline-flex w-fit items-center gap-1 rounded-full border border-[#D4AF37]/35 bg-white/90 px-2.5 py-1 text-[11px] font-medium text-[#5C3A40] sm:px-3 sm:text-xs">
+                  <ShieldCheck className="size-3.5 shrink-0 text-[#7A1C24]" aria-hidden="true" />
                   {lang === 'bn'
                     ? 'বায়োডাটা দেখা ফ্রি • যোগাযোগে ১ কয়েন'
                     : 'Free to browse • 1 Coin to connect'}
                 </span>
               </div>
 
-              <h1 className="font-serif text-2xl font-semibold leading-tight text-[#103b38] text-balance sm:text-4xl md:text-5xl">
+              <h1 className="font-serif text-2xl font-bold leading-tight text-[#7A1C24] text-balance sm:text-4xl md:text-5xl">
                 {t('heroTitle')}
               </h1>
 
-              <p className="max-w-xl text-sm leading-relaxed text-stone-600 text-pretty sm:text-base">
+              <p className="max-w-xl text-sm leading-relaxed text-[#5C3A40] text-pretty sm:text-base">
                 {t('heroText')}
               </p>
 
               <div className="flex flex-wrap items-center gap-2.5 pt-1 sm:gap-3 sm:pt-2">
                 <a
                   href="#biodata"
-                  className="w-full rounded-full bg-[#124541] px-6 py-3 text-center text-sm font-semibold text-[#faf7f0] shadow-2xs transition hover:bg-[#0d3532] sm:w-auto sm:text-base"
+                  className="w-full rounded-full bg-[#7A1C24] px-6 py-3 text-center text-sm font-semibold text-[#FDF8F2] shadow-2xs transition hover:bg-[#5E131A] sm:w-auto sm:text-base"
                 >
                   {t('browse')}
                 </a>
                 <button
                   type="button"
                   onClick={openAdd}
-                  className="w-full rounded-full border border-[#124541]/35 bg-white px-6 py-3 text-center text-sm font-semibold text-[#124541] transition hover:bg-emerald-50/60 sm:w-auto sm:text-base"
+                  disabled={checkingAuthForAdd}
+                  className="w-full rounded-full border border-[#D4AF37]/65 bg-white px-6 py-3 text-center text-sm font-semibold text-[#7A1C24] transition hover:bg-[#7A1C24]/5 disabled:opacity-60 sm:w-auto sm:text-base"
                 >
                   {t('addBiodata')}
                 </button>
@@ -479,7 +597,6 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
           id="biodata"
           className="mx-auto flex max-w-6xl scroll-mt-20 flex-col gap-4 px-4 pt-6 pb-28 sm:gap-5 sm:pt-8 sm:pb-24"
         >
-          {/* Background Quick Filter Pills */}
           <div className="flex flex-wrap items-center gap-2">
             {trackTabs.map((tab) => {
               const active = track === tab.key
@@ -490,8 +607,8 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
                   onClick={() => setTrack(tab.key)}
                   className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition sm:px-4 sm:text-sm ${
                     active
-                      ? 'border-[#124541] bg-[#124541] text-amber-100 shadow-2xs'
-                      : 'border-stone-300/90 bg-white text-stone-700 hover:border-[#124541]/40 hover:bg-emerald-50/40'
+                      ? 'border-[#7A1C24] bg-[#7A1C24] text-[#F7E7B4] shadow-2xs'
+                      : 'border-[#D4AF37]/40 bg-white text-[#4A262D] hover:border-[#7A1C24]/40 hover:bg-[#FDF8F2]'
                   }`}
                 >
                   {tab.label}
@@ -502,15 +619,12 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
 
           <FilterBar value={filters} onChange={setFilters} />
 
-          <p
-            className="text-sm font-medium text-stone-600"
-            aria-live="polite"
-          >
+          <p className="text-sm font-medium text-[#5C3A40]" aria-live="polite">
             {`${count} ${t('results')}`}
           </p>
 
           {filtered.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-amber-900/25 bg-white/70 px-6 py-12 text-center leading-relaxed text-stone-600">
+            <p className="rounded-2xl border border-dashed border-[#D4AF37]/50 bg-white/80 px-6 py-12 text-center leading-relaxed text-[#5C3A40]">
               {t('empty')}
             </p>
           ) : (
@@ -527,20 +641,20 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
         </section>
       </main>
 
-      {/* Islamic-Themed Footer */}
-      <footer className="no-print border-t border-amber-400/25 bg-[#103b38] text-[#faf7f0]">
+      {/* Royal Maroon & Gold Footer */}
+      <footer className="no-print border-t border-[#D4AF37]/40 bg-[#7A1C24] text-[#FDF8F2]">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-7 text-center sm:flex-row sm:items-center sm:justify-between sm:py-8 sm:text-left">
           <div>
-            <p className="font-serif text-lg text-amber-200">
+            <p className="font-serif text-lg text-[#F7E7B4]">
               {t('brand')} · biyebari.live
             </p>
-            <p className="text-xs text-emerald-100/75">
+            <p className="text-xs text-[#FDF8F2]/80">
               {lang === 'bn'
                 ? 'কলেজ, মাদ্রাসা বা যেকোনো পেশার মুসলিম পাত্র-পাত্রীর শালীন ঠিকানা'
                 : 'A modest space for Muslim brides and grooms from all backgrounds'}
             </p>
           </div>
-          <p className="text-sm leading-relaxed text-emerald-50/90">
+          <p className="text-sm leading-relaxed text-[#FDF8F2]/90">
             {t('footerText')}
           </p>
         </div>
@@ -550,9 +664,10 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
       <button
         type="button"
         onClick={openAdd}
-        className="no-print fixed right-4 bottom-4 z-20 flex items-center gap-2 rounded-full border border-amber-300/40 bg-[#124541] px-4 py-3 text-sm font-semibold text-[#faf7f0] shadow-xl transition hover:bg-[#0d3532] sm:hidden"
+        disabled={checkingAuthForAdd}
+        className="no-print fixed right-4 bottom-4 z-20 flex items-center gap-2 rounded-full border border-[#D4AF37]/70 bg-[#7A1C24] px-4 py-3 text-sm font-semibold text-[#FDF8F2] shadow-xl transition hover:bg-[#5E131A] disabled:opacity-60 sm:hidden"
       >
-        <Plus className="size-4 text-amber-300" aria-hidden="true" />
+        <Plus className="size-4 text-[#D4AF37]" aria-hidden="true" />
         {t('addBiodata')}
       </button>
 
@@ -566,13 +681,13 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
         {selected && (
           <div className="flex flex-col gap-4">
             <BiodataDetail item={selected} />
-            <div className="no-print rounded-2xl border border-amber-500/35 bg-amber-50/70 p-4">
-              <p className="text-sm font-semibold text-[#124541]">
+            <div className="no-print rounded-2xl border border-[#D4AF37]/50 bg-[#FDF8F2] p-4">
+              <p className="text-sm font-semibold text-[#7A1C24]">
                 {lang === 'bn'
                   ? 'এই পরিবারের সাথে যোগাযোগ করতে চান?'
                   : 'Interested in connecting with this family?'}
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-stone-600">
+              <p className="mt-1 text-xs leading-relaxed text-[#5C3A40]">
                 {lang === 'bn'
                   ? '১ কয়েন খরচ করে অনুরোধ পাঠালে আমাদের প্রতিনিধি সরাসরি অভিভাবকের কাছে ফোন করে কথা বলে দেবেন।'
                   : 'Spend 1 coin to send a connection request; our team will call the guardian directly to coordinate.'}
@@ -590,9 +705,9 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
                     setContactTarget(target)
                   }
                 }}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-[#124541] px-5 py-2.5 text-sm font-semibold text-[#faf7f0] transition hover:bg-[#0d3532]"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-[#7A1C24] px-5 py-2.5 text-sm font-semibold text-[#FDF8F2] transition hover:bg-[#5E131A]"
               >
-                <PhoneCall className="size-4 text-amber-300" aria-hidden="true" />
+                <PhoneCall className="size-4 text-[#D4AF37]" aria-hidden="true" />
                 {lang === 'bn'
                   ? 'পরিবারের সাথে যোগাযোগের অনুরোধ (১ কয়েন)'
                   : 'Request Family Connection (1 Coin)'}
@@ -615,7 +730,7 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
       >
         {contactTarget && (
           <form onSubmit={handleSendContactRequest} className="flex flex-col gap-3.5">
-            <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/60 p-3 text-xs text-stone-700">
+            <div className="rounded-xl border border-[#D4AF37]/45 bg-[#FDF8F2] p-3 text-xs text-[#4A262D]">
               {lang === 'bn' ? (
                 <>
                   বায়োডাটা কোড: <strong>{biodataCode(contactTarget.id)}</strong> • আপনার বর্তমান ব্যালেন্স:{' '}
@@ -630,12 +745,12 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
             </div>
 
             {requestSentMsg ? (
-              <div className="rounded-xl border border-emerald-600/30 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-950">
+              <div className="rounded-xl border border-[#D4AF37]/60 bg-[#FDF8F2] p-4 text-sm leading-relaxed font-medium text-[#7A1C24]">
                 {requestSentMsg}
               </div>
             ) : (
               <>
-                <label className="flex flex-col gap-1 text-sm font-medium text-stone-700">
+                <label className="flex flex-col gap-1 text-sm font-medium text-[#4A262D]">
                   <span>{lang === 'bn' ? 'আপনার / অভিভাবকের নাম *' : 'Your / Guardian Name *'}</span>
                   <input
                     type="text"
@@ -643,11 +758,11 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
                     value={senderName}
                     onChange={(e) => setSenderName(e.target.value)}
                     placeholder={lang === 'bn' ? 'যেমন: মো. আব্দুল করিম (পিতা)' : 'e.g., Md. Abdul Karim (Father)'}
-                    className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-[#124541]"
+                    className="rounded-xl border border-[#D4AF37]/45 bg-white px-3.5 py-2 text-sm text-[#2A1418] outline-none focus:border-[#7A1C24]"
                   />
                 </label>
 
-                <label className="flex flex-col gap-1 text-sm font-medium text-stone-700">
+                <label className="flex flex-col gap-1 text-sm font-medium text-[#4A262D]">
                   <span>{lang === 'bn' ? 'আপনার মোবাইল / WhatsApp নম্বর *' : 'Your Mobile / WhatsApp Number *'}</span>
                   <input
                     type="tel"
@@ -655,11 +770,11 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
                     value={senderPhone}
                     onChange={(e) => setSenderPhone(e.target.value)}
                     placeholder="01XXXXXXXXX"
-                    className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-[#124541]"
+                    className="rounded-xl border border-[#D4AF37]/45 bg-white px-3.5 py-2 text-sm text-[#2A1418] outline-none focus:border-[#7A1C24]"
                   />
                 </label>
 
-                <label className="flex flex-col gap-1 text-sm font-medium text-stone-700">
+                <label className="flex flex-col gap-1 text-sm font-medium text-[#4A262D]">
                   <span>{lang === 'bn' ? 'সংক্ষিপ্ত বার্তা (ঐচ্ছিক)' : 'Short Note (Optional)'}</span>
                   <textarea
                     rows={3}
@@ -670,17 +785,15 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
                         ? 'পাত্র/পাত্রী সম্পর্কে সংক্ষেপে লিখুন যাতে আমরা অভিভাবককে জানাতে পারি...'
                         : 'Briefly share details so we can inform the guardian...'
                     }
-                    className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-[#124541]"
+                    className="rounded-xl border border-[#D4AF37]/45 bg-white px-3.5 py-2 text-sm text-[#2A1418] outline-none focus:border-[#7A1C24]"
                   />
                 </label>
 
                 <button
                   type="submit"
-                  className="mt-1 rounded-full bg-[#124541] px-5 py-2.5 text-sm font-semibold text-[#faf7f0] transition hover:bg-[#0d3532]"
+                  className="mt-1 rounded-full bg-[#7A1C24] px-5 py-2.5 text-sm font-semibold text-[#FDF8F2] transition hover:bg-[#5E131A]"
                 >
-                  {lang === 'bn'
-                    ? '১ কয়েন দিয়ে অনুরোধ পাঠান'
-                    : 'Submit Request (Use 1 Coin)'}
+                  {lang === 'bn' ? 'অনুরোধ পাঠান (১ কয়েন)' : 'Send Request (1 Coin)'}
                 </button>
               </>
             )}
@@ -688,111 +801,90 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
         )}
       </Modal>
 
-      {/* Buy / Top-up Coins Modal */}
+      {/* Coin Recharge Modal */}
       <Modal
         open={coinModalOpen}
         onClose={() => setCoinModalOpen(false)}
-        title={lang === 'bn' ? 'কয়েন কিনুন ও ব্যালেন্স দেখুন' : 'Buy Coins & Balance'}
+        title={lang === 'bn' ? 'কয়েন রিচার্জ করুন' : 'Top Up Coins'}
         closeLabel={t('close')}
       >
-        <form onSubmit={handleCoinPurchase} className="flex flex-col gap-4">
-          <div className="flex items-center justify-between rounded-xl border border-amber-500/35 bg-amber-50/70 px-4 py-3">
-            <span className="text-sm font-medium text-stone-700">
-              {lang === 'bn' ? 'বর্তমান কয়েন ব্যালেন্স:' : 'Current Coin Balance:'}
-            </span>
-            <span className="text-base font-bold text-[#124541]">
-              {lang === 'bn' ? `${coinDisplay} কয়েন` : `${coinDisplay} Coins`}
-            </span>
+        <form onSubmit={handleCoinPurchase} className="flex flex-col gap-3.5">
+          <div className="rounded-xl border border-[#D4AF37]/45 bg-[#FDF8F2] p-3 text-xs leading-relaxed text-[#4A262D]">
+            {lang === 'bn' ? (
+              <>
+                বিকাশ / নগদ সেন্ড মানি নম্বর: <strong>{PAYMENT_NUMBER}</strong> • বর্তমান ব্যালেন্স:{' '}
+                <strong>{coinDisplay} কয়েন</strong>
+              </>
+            ) : (
+              <>
+                bKash / Nagad Send Money: <strong>{PAYMENT_NUMBER}</strong> • Current Balance:{' '}
+                <strong>{coinDisplay} Coins</strong>
+              </>
+            )}
           </div>
 
-          <p className="text-xs leading-relaxed text-stone-600">
-            {lang === 'bn'
-              ? 'সব বায়োডাটা দেখা সম্পূর্ণ ফ্রি। কোনো পরিবারের সাথে যোগাযোগ করতে চাইলে ১ কয়েন খরচ করে অনুরোধ পাঠালে আমরা সরাসরি অভিভাবকের সাথে ফোনে যোগাযোগ করিয়ে দেব।'
-              : 'Browsing all biodata is completely free. Spend 1 coin to send a request, and our team will call the family guardian directly to connect you.'}
-          </p>
-
-          <div className="flex flex-col gap-2">
-            {coinPackages.map((pkg) => {
-              const active = selectedPack.coins === pkg.coins
+          <div className="grid grid-cols-1 gap-2">
+            {coinPackages.map((pack) => {
+              const active = selectedPack.coins === pack.coins
               return (
                 <button
-                  key={pkg.coins}
+                  key={pack.coins}
                   type="button"
-                  onClick={() => setSelectedPack({ coins: pkg.coins, price: pkg.price })}
-                  className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
+                  onClick={() => setSelectedPack({ coins: pack.coins, price: pack.price })}
+                  className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-left text-sm transition ${
                     active
-                      ? 'border-[#124541] bg-[#124541] text-[#faf7f0]'
-                      : 'border-stone-300 bg-white text-stone-800 hover:border-[#124541]/40'
+                      ? 'border-[#7A1C24] bg-[#7A1C24] font-semibold text-[#F7E7B4]'
+                      : 'border-[#D4AF37]/40 bg-white text-[#2A1418] hover:border-[#7A1C24]/40'
                   }`}
                 >
-                  <span className="font-medium">
-                    {lang === 'bn' ? pkg.labelBn : pkg.labelEn}
-                  </span>
-                  <span className={`font-bold ${active ? 'text-amber-300' : 'text-[#124541]'}`}>
-                    {lang === 'bn' ? `৳${pkg.price.toLocaleString('bn-BD')}` : `৳${pkg.price}`}
-                  </span>
+                  <span>{lang === 'bn' ? pack.labelBn : pack.labelEn}</span>
+                  <span>৳{pack.price}</span>
                 </button>
               )
             })}
           </div>
 
-          <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs leading-relaxed text-stone-700">
-            {lang === 'bn' ? (
-              <>
-                <strong>বিকাশ / নগদ (Send Money):</strong> {PAYMENT_NUMBER} নম্বরে{' '}
-                <strong>৳{selectedPack.price.toLocaleString('bn-BD')}</strong> পাঠিয়ে নিচে আপনার নম্বর ও
-                Transaction ID দিন।
-              </>
-            ) : (
-              <>
-                <strong>bKash / Nagad (Send Money):</strong> Send{' '}
-                <strong>৳{selectedPack.price}</strong> to {PAYMENT_NUMBER} and enter your number &
-                Transaction ID below.
-              </>
-            )}
-          </div>
-
-          {coinSuccessMsg && (
-            <p className="rounded-xl border border-emerald-600/30 bg-emerald-50 p-3 text-xs font-medium text-emerald-950">
+          {coinSuccessMsg ? (
+            <div className="rounded-xl border border-[#D4AF37]/60 bg-[#FDF8F2] p-4 text-sm font-medium text-[#7A1C24]">
               {coinSuccessMsg}
-            </p>
+            </div>
+          ) : (
+            <>
+              <label className="flex flex-col gap-1 text-sm font-medium text-[#4A262D]">
+                <span>{lang === 'bn' ? 'যে নম্বর থেকে টাকা পাঠিয়েছেন *' : 'Sender Mobile Number *'}</span>
+                <input
+                  type="tel"
+                  required
+                  value={payerPhone}
+                  onChange={(e) => setPayerPhone(e.target.value)}
+                  placeholder="01XXXXXXXXX"
+                  className="rounded-xl border border-[#D4AF37]/45 bg-white px-3.5 py-2 text-sm text-[#2A1418] outline-none focus:border-[#7A1C24]"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-sm font-medium text-[#4A262D]">
+                <span>{lang === 'bn' ? 'TrxID / রেফারেন্স *' : 'Transaction ID (TrxID) *'}</span>
+                <input
+                  type="text"
+                  required
+                  value={trxId}
+                  onChange={(e) => setTrxId(e.target.value)}
+                  placeholder={lang === 'bn' ? 'যেমন: 8N7A6B5C' : 'e.g., 8N7A6B5C'}
+                  className="rounded-xl border border-[#D4AF37]/45 bg-white px-3.5 py-2 text-sm text-[#2A1418] outline-none focus:border-[#7A1C24]"
+                />
+              </label>
+
+              <button
+                type="submit"
+                className="mt-1 rounded-full bg-[#7A1C24] px-5 py-2.5 text-sm font-semibold text-[#FDF8F2] transition hover:bg-[#5E131A]"
+              >
+                {lang === 'bn'
+                  ? `কয়েন যুক্ত করুন (৳${selectedPack.price})`
+                  : `Add Coins (৳${selectedPack.price})`}
+              </button>
+            </>
           )}
-
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <input
-              type="tel"
-              required
-              value={payerPhone}
-              onChange={(e) => setPayerPhone(e.target.value)}
-              placeholder={lang === 'bn' ? 'যে নম্বর থেকে টাকা পাঠিয়েছেন' : 'Sender Mobile Number'}
-              className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-[#124541]"
-            />
-            <input
-              type="text"
-              required
-              value={trxId}
-              onChange={(e) => setTrxId(e.target.value)}
-              placeholder={lang === 'bn' ? 'Transaction ID (TrxID)' : 'Transaction ID (TrxID)'}
-              className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-[#124541]"
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="rounded-full bg-[#124541] px-5 py-2.5 text-sm font-semibold text-[#faf7f0] transition hover:bg-[#0d3532]"
-          >
-            {lang === 'bn' ? 'কয়েন যোগ করুন' : 'Confirm & Add Coins'}
-          </button>
         </form>
-      </Modal>
-
-      <Modal
-        open={adding}
-        onClose={() => setAdding(false)}
-        title={t('formTitle')}
-        closeLabel={t('close')}
-      >
-        <AddBiodataForm key={formKey} onDone={() => setAdding(false)} />
       </Modal>
     </div>
   )
