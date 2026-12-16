@@ -41,7 +41,11 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="bn" className={`${hind.variable} ${tiro.variable} bg-[#FDF8F2]`}>
+    <html
+      lang="bn"
+      suppressHydrationWarning
+      className={`${hind.variable} ${tiro.variable} bg-[#FDF8F2]`}
+    >
       <body className="font-sans antialiased bg-[#FDF8F2] text-[#2A1418] selection:bg-[#D4AF37]/30 selection:text-[#7A1C24]">
         <LanguageProvider>{children}</LanguageProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
