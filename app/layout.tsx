@@ -22,10 +22,15 @@ export const metadata: Metadata = {
   description:
     'কলেজ, মাদ্রাসা বা যেকোনো পেশার মুসলিম পাত্র-পাত্রীর বায়োডাটা। ছবি ছাড়া, শালীনতা ও অভিভাবকের মাধ্যমে হালাল যোগাযোগ।',
   generator: 'v0.app',
+  icons: {
+    icon: '/logo.png',
+    shortcut: '/logo.png',
+    apple: '/logo.png',
+  },
 }
 
 export const viewport: Viewport = {
-  themeColor: '#1f5f5b',
+  themeColor: '#7A1C24',
   width: 'device-width',
   initialScale: 1,
 }
@@ -36,8 +41,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="bn" className={`${hind.variable} ${tiro.variable} bg-background`}>
-      <body className="font-sans antialiased bg-[#faf9f6] text-foreground selection:bg-[#1f5f5b]/15 selection:text-[#1f5f5b]">
+    <html lang="bn" className={`${hind.variable} ${tiro.variable} bg-[#FDF8F2]`}>
+      <body className="font-sans antialiased bg-[#FDF8F2] text-[#2A1418] selection:bg-[#D4AF37]/30 selection:text-[#7A1C24]">
         <LanguageProvider>{children}</LanguageProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

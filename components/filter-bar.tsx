@@ -45,7 +45,7 @@ export const defaultFilters: Filters = {
 }
 
 const selectClass =
-  'w-full rounded-xl border border-stone-300/90 bg-white px-3 py-2.5 text-sm text-stone-800 outline-none transition focus:border-[#124541] focus:ring-2 focus:ring-[#124541]/20'
+  'w-full rounded-xl border border-[#D4AF37]/45 bg-[#FDF8F2]/70 px-3 py-2.5 text-sm text-[#2A1418] outline-none transition focus:border-[#7A1C24] focus:bg-white focus:ring-2 focus:ring-[#D4AF37]/30'
 
 export function FilterBar({
   value,
@@ -70,13 +70,13 @@ export function FilterBar({
   ]
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-amber-900/15 bg-white/90 p-4 shadow-sm sm:p-5">
+    <div className="flex flex-col gap-4 rounded-3xl border border-[#D4AF37]/45 bg-white/95 p-4 shadow-sm sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Gender Selector: সব / পাত্র / পাত্রী */}
         <div
           role="radiogroup"
           aria-label={t('lookingFor')}
-          className="grid grid-cols-3 gap-1 rounded-full bg-[#f3efe4] p-1 sm:w-80"
+          className="grid grid-cols-3 gap-1 rounded-full border border-[#D4AF37]/40 bg-[#FDF8F2] p-1 sm:w-80"
         >
           {genderTabs.map((g) => (
             <button
@@ -88,8 +88,8 @@ export function FilterBar({
               className={cn(
                 'rounded-full px-3 py-2 text-sm font-semibold transition-colors',
                 value.gender === g
-                  ? 'bg-[#124541] text-[#faf7f0] shadow'
-                  : 'text-stone-600 hover:text-stone-900',
+                  ? 'bg-[#7A1C24] text-[#F7E7B4] shadow-2xs'
+                  : 'text-[#4A262D] hover:bg-[#FAF0D7]/60 hover:text-[#7A1C24]',
               )}
             >
               {g === 'all' ? t('all') : l(genderLabel[g])}
@@ -101,7 +101,7 @@ export function FilterBar({
         <label className="relative flex-1 sm:max-w-sm">
           <span className="sr-only">{t('search')}</span>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#9A7418]"
             aria-hidden="true"
           />
           <input
@@ -110,7 +110,7 @@ export function FilterBar({
             onChange={(e) => set('query', e.target.value)}
             placeholder={
               lang === 'bn'
-                ? 'বায়োডাটা কোড (BB-...), পেশা বা শিক্ষা খুঁজুন'
+                ? 'বায়োডাটা কোড (BB-...), পেশা বা শিক্ষা খুঁজুন'
                 : 'Search code (BB-...), profession, or education'
             }
             className={cn(selectClass, 'pl-9')}
@@ -121,7 +121,7 @@ export function FilterBar({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {/* Profession / Category Filter */}
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-stone-600">
+          <span className="text-xs font-semibold text-[#4A262D]">
             {lang === 'bn' ? 'পেশা / ধরন' : 'Profession'}
           </span>
           <select
@@ -142,7 +142,7 @@ export function FilterBar({
 
         {/* Marital Status */}
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-stone-600">
+          <span className="text-xs font-semibold text-[#4A262D]">
             {t('marital')}
           </span>
           <select
@@ -161,7 +161,7 @@ export function FilterBar({
 
         {/* District */}
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-stone-600">
+          <span className="text-xs font-semibold text-[#4A262D]">
             {t('district')}
           </span>
           <select
@@ -180,7 +180,7 @@ export function FilterBar({
 
         {/* Age Range */}
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-stone-600">
+          <span className="text-xs font-semibold text-[#4A262D]">
             {t('ageRange')}
           </span>
           <div className="flex items-center gap-2">
@@ -193,7 +193,7 @@ export function FilterBar({
               aria-label={`${t('ageRange')} ${t('ageMin')}`}
               className={selectClass}
             />
-            <span aria-hidden="true" className="text-stone-400">
+            <span aria-hidden="true" className="text-[#9A7418]">
               –
             </span>
             <input
@@ -213,9 +213,9 @@ export function FilterBar({
           <button
             type="button"
             onClick={() => onChange(defaultFilters)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-[#faf8f3] px-3 py-2.5 text-sm font-semibold text-stone-700 transition-colors hover:border-[#124541]/40 hover:bg-emerald-50/50"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-[#FDF8F2] px-3 py-2.5 text-sm font-semibold text-[#7A1C24] transition-colors hover:border-[#7A1C24]/50 hover:bg-[#FAF0D7]"
           >
-            <RotateCcw className="size-4 text-[#124541]" aria-hidden="true" />
+            <RotateCcw className="size-4 text-[#C59B27]" aria-hidden="true" />
             {t('reset')}
           </button>
         </div>
