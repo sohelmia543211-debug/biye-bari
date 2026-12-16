@@ -1,444 +1,459 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Coins, Languages, PhoneCall, Plus, ShieldCheck, Sparkles, UserCheck } from 'lucide-react'
-import { useLang } from '@/lib/i18n'
-import { supabase } from '@/lib/supabase'
-import { biodataCode, type PublicBiodata } from '@/lib/biodata-options'
+import { createClient } from '@supabase/supabase-js'
 import {
-  FilterBar,
-  defaultFilters,
-  type Filters,
-  type ProfessionFilter,
-} from './filter-bar'
-import { BiodataCard } from './biodata-card'
-import { BiodataDetail } from './biodata-detail'
-import { Modal } from './modal'
+  Coins,
+  Languages,
+  PhoneCall,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+  X,
+} from 'lucide-react'
 
-type TrackFilter = 'all' | 'madrasa' | 'college_uni' | 'career'
+type Lang = 'bn' | 'en'
+type TrackFilter = 'all' | 'college_uni' | 'madrasa' | 'career'
 
+export interface BiodataItem {
+  id: string | number
+  name: string
+  age?: number
+  district?: string
+  education?: string
+  profession?: string
+  track?: 'college_uni' | 'madrasa' | 'career'
+  maritalStatus?: string
+  summary?: string
+  guardianInfo?: string
+}
+
+export interface BiodataFilters {
+  query: string
+  district: string
+  maritalStatus: string
+}
+
+const PAYMENT_NUMBER = '01XXXXXXXXX'
 const COIN_STORAGE_KEY = 'biyebari_coins_v1'
-// এখানে আপনার বিকাশ / নগদ মার্চেন্ট বা পার্সোনাল নম্বর বসান
-const PAYMENT_NUMBER = '01700-000000'
+const LANG_STORAGE_KEY = 'biyebari_lang_v1'
 
-function matchesTrack(item: PublicBiodata, track: TrackFilter): boolean {
-  if (track === 'all') return true
-  const text = `${item.education ?? ''} ${item.profession ?? ''}`.toLowerCase()
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+const supabase =
+  supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null
 
-  if (track === 'madrasa') {
-    return (
-      text.includes('মাদ্রাসা') ||
-      text.includes('দাওরা') ||
-      text.includes('কামিল') ||
-      text.includes('ফাজিল') ||
-      text.includes('আলিম') ||
-      text.includes('ইমাম') ||
-      text.includes('খতিব') ||
-      text.includes('madrasa')
-    )
-  }
+const SAMPLE_BIODATA: BiodataItem[] = [
+  {
+    id: 101,
+    name: 'আব্দুল্লাহ আল মামুন',
+    age: 27,
+    district: 'ঢাকা',
+    education: 'B.Sc in CSE, Dhaka University',
+    profession: 'Software Engineer',
+    track: 'college_uni',
+    maritalStatus: 'অবিবাহিত / Unmarried',
+    summary: 'পাঁচ ওয়াক্ত সালাত আদায়কারী, দ্বীনি ও আধুনিক শিক্ষায় ভারসাম্যপূর্ণ পরিবার।',
+    guardianInfo: 'পিতা অবসরপ্রাপ্ত শিক্ষক, উত্তরা, ঢাকা।',
+  },
+  {
+    id: 102,
+    name: 'হাফেজ মাওলানা তানভীর',
+    age: 25,
+    district: 'কিশোরগঞ্জ',
+    education: 'দাওরায়ে হাদিস (মাস্টার্স সমমান)',
+    profession: 'ইমাম ও শিক্ষক',
+    track: 'madrasa',
+    maritalStatus: 'অবিবাহিত / Unmarried',
+    summary: 'শালীন জীবনযাপন, তিলাওয়াত ও শিক্ষাদান পেশায় নিয়োজিত।',
+    guardianInfo: 'পিতা স্থানীয় ব্যবসায়ী, কিশোরগঞ্জ সদর।',
+  },
+  {
+    id: 103,
+    name: 'নুসরাত জাহান মিম',
+    age: 23,
+    district: 'চট্টগ্রাম',
+    education: 'BBA (Accounting), Chittagong University',
+    profession: 'Accounts Executive',
+    track: 'career',
+    maritalStatus: 'অবিবাহিত / Unmarried',
+    summary: 'পর্দানশীল, পারিবারিক মূল্যবোধে বিশ্বাসী ও দায়িত্বশীল।',
+    guardianInfo: 'পিতা চাকরিজীবী, আগ্রাবাদ, চট্টগ্রাম।',
+  },
+]
 
-  if (track === 'college_uni') {
-    return (
-      text.includes('কলেজ') ||
-      text.includes('ভার্সিটি') ||
-      text.includes('বিশ্ববিদ্যালয়') ||
-      text.includes('অনার্স') ||
-      text.includes('b.sc') ||
-      text.includes('bsc') ||
-      text.includes('m.a') ||
-      text.includes('ma') ||
-      text.includes('bba') ||
-      text.includes('mba') ||
-      text.includes('university') ||
-      text.includes('college')
-    )
-  }
-
-  return !matchesTrack(item, 'madrasa') && !matchesTrack(item, 'college_uni')
+const UI_TEXT: Record<Lang, Record<string, string>> = {
+  bn: {
+    brand: 'বিয়েবাড়ি',
+    switchLang: 'English',
+    addBiodata: 'বায়োডাটা যোগ করুন',
+    heroTitle: 'শালীনতা ও পরিবারের সম্মতিতে পবিত্র নিকাহর সুন্দর সূচনা',
+    heroText:
+      'শুধু মুসলিম পাত্র-পাত্রীর জন্য ছবিসহ অযথা হয়রানি ছাড়া পরিচ্ছন্ন বায়োডাটা ডিরেক্টরি। বায়োডাটা দেখা সম্পূর্ণ ফ্রি এবং অভিভাবকের সাথে যোগাযোগে মাত্র ১ কয়েন।',
+    browse: 'বায়োডাটা দেখুন',
+    results: 'টি বায়োডাটা পাওয়া গেছে',
+    empty: 'এই ফিল্টারে কোনো বায়োডাটা পাওয়া যায়নি। ফিল্টার রিসেট করে আবার চেষ্টা করুন।',
+    footerText: 'সততা, শালীনতা ও পারিবারিক আস্থার সাথে নিকাহর পথচলা।',
+    close: 'বন্ধ করুন',
+  },
+  en: {
+    brand: 'BiyeBari',
+    switchLang: 'বাংলা',
+    addBiodata: 'Add Biodata',
+    heroTitle: 'A Modest & Family-Guided Path to Nikah',
+    heroText:
+      'A dignified, photo-free biodata directory exclusively for Muslims. Browsing is free, and connecting with a family takes just 1 coin.',
+    browse: 'Browse Biodata',
+    results: 'biodata found',
+    empty: 'No biodata matches your current filter. Try clearing or adjusting filters.',
+    footerText: 'Built on modesty, sincerity, and family trust.',
+    close: 'Close',
+  },
 }
 
-function matchesProfession(item: PublicBiodata, category: ProfessionFilter): boolean {
-  if (category === 'all') return true
-  const text = `${item.profession ?? ''} ${item.education ?? ''}`.toLowerCase()
-
-  if (category === 'student') {
-    return (
-      text.includes('শিক্ষার্থী') ||
-      text.includes('ছাত্র') ||
-      text.includes('ছাত্রী') ||
-      text.includes('অধ্যয়নরত') ||
-      text.includes('student')
-    )
-  }
-  if (category === 'govt_job') {
-    return (
-      text.includes('সরকারি') ||
-      text.includes('বিসিএস') ||
-      text.includes('bcs') ||
-      text.includes('govt') ||
-      text.includes('government')
-    )
-  }
-  if (category === 'private_job') {
-    return (
-      text.includes('বেসরকারি') ||
-      text.includes('চাকরি') ||
-      text.includes('ইঞ্জিনিয়ার') ||
-      text.includes('ব্যাংকার') ||
-      text.includes('ডাক্তার') ||
-      text.includes('engineer') ||
-      text.includes('private') ||
-      text.includes('corporate')
-    )
-  }
-  if (category === 'business') {
-    return (
-      text.includes('ব্যবসা') ||
-      text.includes('উদ্যোক্তা') ||
-      text.includes('business') ||
-      text.includes('entrepreneur')
-    )
-  }
-  if (category === 'teacher_alim') {
-    return (
-      text.includes('শিক্ষক') ||
-      text.includes('অধ্যাপক') ||
-      text.includes('আলেম') ||
-      text.includes('ইমাম') ||
-      text.includes('খতিব') ||
-      text.includes('মুফতি') ||
-      text.includes('teacher')
-    )
-  }
-  if (category === 'expat') {
-    return (
-      text.includes('প্রবাসী') ||
-      text.includes('সৌদি') ||
-      text.includes('দুবাই') ||
-      text.includes('কাতার') ||
-      text.includes('লন্ডন') ||
-      text.includes('আমেরিকা') ||
-      text.includes('expat') ||
-      text.includes('abroad')
-    )
-  }
-  return true
+function biodataCode(id: string | number) {
+  return `BB-${String(id).padStart(4, '0')}`
 }
 
-function ModestUnionSymbolicArtwork() {
+function Modal({
+  open,
+  onClose,
+  title,
+  closeLabel,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  closeLabel: string
+  children: React.ReactNode
+}) {
+  if (!open) return null
+
   return (
-    <div className="relative mx-auto w-full max-w-[350px] sm:max-w-sm">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onClick={onClose}
+    >
       <div
-        aria-hidden="true"
-        className="absolute -inset-2.5 rounded-[2rem] bg-gradient-to-br from-[#D4AF37]/25 via-[#7A1C24]/15 to-[#D4AF37]/10 blur-xl"
-      />
-
-      <div className="relative overflow-hidden rounded-[1.5rem] border border-[#D4AF37]/50 bg-gradient-to-b from-[#69141C] via-[#7A1C24] to-[#4F0E14] p-4 text-[#FDF8F2] shadow-xl sm:rounded-[1.75rem] sm:p-6">
-        <svg
-          viewBox="0 0 320 220"
-          className="h-auto w-full text-[#F5D77F]"
-          role="img"
-          aria-label="দোলনায় বসা জামাই ও বউয়ের মুখাবয়বহীন শালীন ভেক্টর চিত্র"
-        >
-          <defs>
-            <linearGradient id="goldUnionGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#F9E59E" stopOpacity="0.98" />
-              <stop offset="50%" stopColor="#D4AF37" stopOpacity="0.88" />
-              <stop offset="100%" stopColor="#FCEEC2" stopOpacity="0.98" />
-            </linearGradient>
-            <linearGradient id="attireFill" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#F7E3A1" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#D4AF37" stopOpacity="0.12" />
-            </linearGradient>
-          </defs>
-
-          <rect
-            x="10"
-            y="8"
-            width="300"
-            height="202"
-            rx="18"
-            fill="none"
-            stroke="url(#goldUnionGrad)"
-            strokeWidth="1.2"
-            strokeOpacity="0.6"
-          />
-          <path
-            d="M42 198 L42 98 C42 50 92 22 160 13 C228 22 278 50 278 98 L278 198"
-            fill="rgba(212, 175, 55, 0.05)"
-            stroke="url(#goldUnionGrad)"
-            strokeWidth="1.4"
-          />
-
-          <circle cx="160" cy="30" r="4" fill="#F9E59E" />
-          <line
-            x1="160"
-            y1="34"
-            x2="86"
-            y2="162"
-            stroke="url(#goldUnionGrad)"
-            strokeWidth="1.5"
-            strokeDasharray="3 2"
-          />
-          <line
-            x1="160"
-            y1="34"
-            x2="234"
-            y2="162"
-            stroke="url(#goldUnionGrad)"
-            strokeWidth="1.5"
-            strokeDasharray="3 2"
-          />
-
-          <circle cx="132" cy="82" r="2.8" fill="#F9E59E" />
-          <circle cx="112" cy="116" r="2.8" fill="#D4AF37" />
-          <circle cx="188" cy="82" r="2.8" fill="#F9E59E" />
-          <circle cx="208" cy="116" r="2.8" fill="#D4AF37" />
-
-          <path
-            d="M160 66 L162.4 71.6 L168 74 L162.4 76.4 L160 82 L157.6 76.4 L152 74 L157.6 71.6 Z"
-            fill="#F9E59E"
-          />
-
-          <g>
-            <ellipse
-              cx="128"
-              cy="95"
-              rx="11"
-              ry="13"
-              fill="#5B1219"
-              stroke="url(#goldUnionGrad)"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M115 92 C115 80 121 75 128 75 C135 75 141 80 141 92 C136 89 120 89 115 92 Z"
-              fill="#D4AF37"
-              stroke="#FFF3C4"
-              strokeWidth="1"
-            />
-            <path
-              d="M119 85 Q128 80 137 85"
-              fill="none"
-              stroke="#7A1C24"
-              strokeWidth="1.2"
-            />
-            <path
-              d="M128 75 C126 69 130 66 132 70 C131 73 129 74 128 75 Z"
-              fill="#F9E59E"
-            />
-            <path
-              d="M106 161 L109 124 C110 114 118 110 128 110 C138 110 146 114 147 124 L150 161 Z"
-              fill="url(#attireFill)"
-              stroke="url(#goldUnionGrad)"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M123 110 L128 116 L133 110 M128 116 L128 158"
-              fill="none"
-              stroke="#F9E59E"
-              strokeWidth="1.3"
-              strokeLinecap="round"
-            />
-            <path
-              d="M114 113 Q126 132 145 142"
-              fill="none"
-              stroke="#F9E59E"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </g>
-
-          <g>
-            <path
-              d="M174 161 C172 132 174 96 181 84 C185 78 190 76 194 76 C198 76 203 78 207 84 C214 96 216 132 214 161 Z"
-              fill="url(#attireFill)"
-              stroke="url(#goldUnionGrad)"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-            <ellipse
-              cx="194"
-              cy="96"
-              rx="10.5"
-              ry="12.5"
-              fill="#5B1219"
-              stroke="url(#goldUnionGrad)"
-              strokeWidth="1.4"
-            />
-            <path
-              d="M183.5 95 C183.5 85 188 81 194 81 C200 81 204.5 85 204.5 95"
-              fill="none"
-              stroke="#F9E59E"
-              strokeWidth="1.5"
-            />
-            <circle cx="194" cy="83.5" r="2.2" fill="#F9E59E" />
-            <path
-              d="M184 103 Q194 111 204 103"
-              fill="none"
-              stroke="url(#goldUnionGrad)"
-              strokeWidth="1.4"
-            />
-            <path
-              d="M177 161 L182 118 C184 112 189 110 194 110 C199 110 204 112 206 118 L211 161 Z"
-              fill="rgba(249, 229, 158, 0.12)"
-              stroke="url(#goldUnionGrad)"
-              strokeWidth="1.4"
-            />
-            <path
-              d="M186 122 L183 160 M194 122 L194 160 M202 122 L205 160"
-              stroke="#F9E59E"
-              strokeWidth="0.9"
-              strokeOpacity="0.65"
-            />
-          </g>
-
-          <rect
-            x="76"
-            y="161"
-            width="168"
-            height="9"
-            rx="4.5"
-            fill="#D4AF37"
-            fillOpacity="0.32"
-            stroke="url(#goldUnionGrad)"
-            strokeWidth="1.6"
-          />
-          <path
-            d="M90 170 Q125 183 160 170 Q195 183 230 170"
-            fill="none"
-            stroke="url(#goldUnionGrad)"
-            strokeWidth="1.2"
-          />
-          <circle cx="125" cy="177" r="2.5" fill="#F9E59E" />
-          <circle cx="160" cy="172" r="3" fill="#F9E59E" />
-          <circle cx="195" cy="177" r="2.5" fill="#F9E59E" />
-        </svg>
-
-        <div className="mt-2 border-t border-[#D4AF37]/30 pt-3 text-center">
-          <p className="text-xs font-semibold tracking-wide text-[#F3D37A]">
-            পবিত্র নিকাহ • শালীনতা • বরকত
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#FDF8F2]/90 sm:text-sm">
-            শালীনতা ও পরিবারের সম্মতিতে পবিত্র নিকাহর সুন্দর সূচনা—শুধু মুসলিম ভাই-বোনদের জন্য।
-          </p>
+        className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#D4AF37]/50 bg-[#FDF8F2] p-5 text-[#2A1418] shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3 flex items-center justify-between gap-3 border-b border-[#D4AF37]/30 pb-3">
+          <h2 className="font-serif text-lg font-bold text-[#7A1C24]">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            className="rounded-full p-1.5 text-[#5C3A40] transition hover:bg-[#7A1C24]/10"
+          >
+            <X className="size-4" />
+          </button>
         </div>
+        {children}
       </div>
     </div>
   )
 }
 
-export function BiodataApp({ items }: { items: PublicBiodata[] }) {
-  const { t, lang, toggle } = useLang()
+function FilterBar({
+  value,
+  onChange,
+  lang,
+}: {
+  value: BiodataFilters
+  onChange: (next: BiodataFilters) => void
+  lang: Lang
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[#D4AF37]/40 bg-white p-3.5 shadow-2xs sm:grid-cols-3">
+      <input
+        type="text"
+        value={value.query}
+        onChange={(e) => onChange({ ...value, query: e.target.value })}
+        placeholder={
+          lang === 'bn'
+            ? 'নাম, শিক্ষা বা পেশা দিয়ে খুঁজুন...'
+            : 'Search by name, education, or profession...'
+        }
+        className="rounded-xl border border-[#D4AF37]/35 bg-[#FDF8F2] px-3.5 py-2 text-sm text-[#2A1418] outline-none focus:border-[#7A1C24]"
+      />
+
+      <input
+        type="text"
+        value={value.district}
+        onChange={(e) => onChange({ ...value, district: e.target.value })}
+        placeholder={lang === 'bn' ? 'জেলা (যেমন: ঢাকা, কিশোরগঞ্জ)' : 'District (e.g., Dhaka)'}
+        className="rounded-xl border border-[#D4AF37]/35 bg-[#FDF8F2] px-3.5 py-2 text-sm text-[#2A1418] outline-none focus:border-[#7A1C24]"
+      />
+
+      <select
+        value={value.maritalStatus}
+        onChange={(e) => onChange({ ...value, maritalStatus: e.target.value })}
+        className="rounded-xl border border-[#D4AF37]/35 bg-[#FDF8F2] px-3.5 py-2 text-sm text-[#2A1418] outline-none focus:border-[#7A1C24]"
+      >
+        <option value="">
+          {lang === 'bn' ? 'বৈবাহিক অবস্থা (সব)' : 'Marital Status (All)'}
+        </option>
+        <option value="unmarried">
+          {lang === 'bn' ? 'অবিবাহিত' : 'Unmarried'}
+        </option>
+        <option value="divorced_widowed">
+          {lang === 'bn' ? 'তালাকপ্রাপ্ত / বিপত্নীক বা বিধবা' : 'Divorced / Widowed'}
+        </option>
+      </select>
+    </div>
+  )
+}
+
+function BiodataCard({
+  item,
+  lang,
+  onOpen,
+}: {
+  item: BiodataItem
+  lang: Lang
+  onOpen: () => void
+}) {
+  return (
+    <article className="flex flex-col justify-between rounded-2xl border border-[#D4AF37]/45 bg-white p-4 shadow-2xs transition hover:border-[#7A1C24]/50 hover:shadow-md">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="rounded-full bg-[#FAF0D7] px-2.5 py-0.5 text-xs font-semibold text-[#7A1C24]">
+            {biodataCode(item.id)}
+          </span>
+          {item.district && (
+            <span className="text-xs font-medium text-[#5C3A40]">{item.district}</span>
+          )}
+        </div>
+
+        <h3 className="mt-2.5 font-serif text-lg font-bold text-[#7A1C24]">{item.name}</h3>
+        <p className="mt-1 text-xs text-[#5C3A40]">
+          {item.age ? `${item.age} ${lang === 'bn' ? 'বছর' : 'yrs'}` : ''}
+          {item.profession ? ` • ${item.profession}` : ''}
+        </p>
+
+        {item.education && (
+          <p className="mt-2 line-clamp-1 text-xs font-medium text-[#2A1418]">
+            {item.education}
+          </p>
+        )}
+
+        {item.summary && (
+          <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#5C3A40]">
+            {item.summary}
+          </p>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={onOpen}
+        className="mt-4 w-full rounded-full border border-[#7A1C24]/25 bg-[#FDF8F2] px-4 py-2 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#7A1C24] hover:text-[#FDF8F2] sm:text-sm"
+      >
+        {lang === 'bn' ? 'বিস্তারিত দেখুন' : 'View Biodata'}
+      </button>
+    </article>
+  )
+}
+
+function BiodataDetail({ item, lang }: { item: BiodataItem; lang: Lang }) {
+  return (
+    <div className="space-y-2.5 rounded-xl border border-[#D4AF37]/35 bg-white p-4 text-sm">
+      <p>
+        <strong className="text-[#7A1C24]">{lang === 'bn' ? 'কোড:' : 'Code:'}</strong>{' '}
+        {biodataCode(item.id)}
+      </p>
+      {item.age && (
+        <p>
+          <strong className="text-[#7A1C24]">{lang === 'bn' ? 'বয়স:' : 'Age:'}</strong>{' '}
+          {item.age} {lang === 'bn' ? 'বছর' : 'years'}
+        </p>
+      )}
+      {item.district && (
+        <p>
+          <strong className="text-[#7A1C24]">{lang === 'bn' ? 'জেলা:' : 'District:'}</strong>{' '}
+          {item.district}
+        </p>
+      )}
+      {item.education && (
+        <p>
+          <strong className="text-[#7A1C24]">
+            {lang === 'bn' ? 'শিক্ষাগত যোগ্যতা:' : 'Education:'}
+          </strong>{' '}
+          {item.education}
+        </p>
+      )}
+      {item.profession && (
+        <p>
+          <strong className="text-[#7A1C24]">
+            {lang === 'bn' ? 'পেশা:' : 'Profession:'}
+          </strong>{' '}
+          {item.profession}
+        </p>
+      )}
+      {item.guardianInfo && (
+        <p>
+          <strong className="text-[#7A1C24]">
+            {lang === 'bn' ? 'অভিভাবক তথ্য:' : 'Guardian Info:'}
+          </strong>{' '}
+          {item.guardianInfo}
+        </p>
+      )}
+      {item.summary && (
+        <p className="pt-1 leading-relaxed text-[#4A262D]">{item.summary}</p>
+      )}
+    </div>
+  )
+}
+
+export default function BiodataApp({
+  initialItems = SAMPLE_BIODATA,
+}: {
+  initialItems?: BiodataItem[]
+}) {
   const router = useRouter()
-  const [filters, setFilters] = useState<Filters>(defaultFilters)
+
+  const [lang, setLang] = useState<Lang>('bn')
+  const [items] = useState<BiodataItem[]>(initialItems)
   const [track, setTrack] = useState<TrackFilter>('all')
-  const [selected, setSelected] = useState<PublicBiodata | null>(null)
+  const [filters, setFilters] = useState<BiodataFilters>({
+    query: '',
+    district: '',
+    maritalStatus: '',
+  })
+
+  const [coins, setCoins] = useState<number>(1)
+  const [selected, setSelected] = useState<BiodataItem | null>(null)
+  const [contactTarget, setContactTarget] = useState<BiodataItem | null>(null)
+  const [coinModalOpen, setCoinModalOpen] = useState(false)
   const [checkingAuthForAdd, setCheckingAuthForAdd] = useState(false)
 
-  // Coin system state
-  const [coins, setCoins] = useState<number>(0)
-  const [coinModalOpen, setCoinModalOpen] = useState(false)
-  const [selectedPack, setSelectedPack] = useState<{ coins: number; price: number }>({
-    coins: 3,
-    price: 250,
-  })
-  const [trxId, setTrxId] = useState('')
-  const [payerPhone, setPayerPhone] = useState('')
-  const [coinSuccessMsg, setCoinSuccessMsg] = useState('')
-
-  // Contact request modal state (uses 1 coin)
-  const [contactTarget, setContactTarget] = useState<PublicBiodata | null>(null)
   const [senderName, setSenderName] = useState('')
   const [senderPhone, setSenderPhone] = useState('')
   const [senderNote, setSenderNote] = useState('')
   const [requestSentMsg, setRequestSentMsg] = useState('')
 
+  const [selectedPack, setSelectedPack] = useState<{ coins: number; price: number }>({
+    coins: 3,
+    price: 250,
+  })
+  const [payerPhone, setPayerPhone] = useState('')
+  const [trxId, setTrxId] = useState('')
+  const [coinSuccessMsg, setCoinSuccessMsg] = useState('')
+
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(COIN_STORAGE_KEY)
-      if (saved !== null) {
-        const parsed = Number.parseInt(saved, 10)
-        if (!Number.isNaN(parsed) && parsed >= 0) setCoins(parsed)
+      const savedLang = window.localStorage.getItem(LANG_STORAGE_KEY)
+      if (savedLang === 'bn' || savedLang === 'en') {
+        setLang(savedLang)
+      }
+      const savedCoins = window.localStorage.getItem(COIN_STORAGE_KEY)
+      if (savedCoins !== null && !Number.isNaN(Number(savedCoins))) {
+        setCoins(Math.max(0, Number(savedCoins)))
       }
     } catch {
-      // Ignore storage access errors
+      // Ignore storage errors
     }
   }, [])
 
-  const updateCoins = (next: number) => {
-    const safe = Math.max(0, next)
+  const t = (key: string) => UI_TEXT[lang][key] ?? key
+
+  const toggle = () => {
+    setLang((prev) => {
+      const next: Lang = prev === 'bn' ? 'en' : 'bn'
+      try {
+        window.localStorage.setItem(LANG_STORAGE_KEY, next)
+      } catch {
+        // Ignore storage errors
+      }
+      return next
+    })
+  }
+
+  const updateCoins = (nextCoins: number) => {
+    const safe = Math.max(0, nextCoins)
     setCoins(safe)
     try {
       window.localStorage.setItem(COIN_STORAGE_KEY, String(safe))
     } catch {
-      // Ignore storage access errors
+      // Ignore storage errors
     }
   }
 
-  const filtered = useMemo(() => {
-    const q = filters.query.trim().toLowerCase()
-    return items.filter(
-      (i) =>
-        matchesTrack(i, track) &&
-        matchesProfession(i, filters.professionCategory) &&
-        (filters.gender === 'all' || i.gender === filters.gender) &&
-        (filters.religion === 'all' || i.religion === filters.religion) &&
-        (filters.marital === 'all' || i.marital === filters.marital) &&
-        (filters.district === 'all' || i.district === filters.district) &&
-        i.age >= filters.ageMin &&
-        i.age <= filters.ageMax &&
-        (!q ||
-          [i.name, i.profession, i.education, i.district, biodataCode(i.id)].some((v) =>
-            (v ?? '').toLowerCase().includes(q),
-          )),
-    )
-  }, [items, filters, track])
-
-  const count =
-    lang === 'bn'
-      ? filtered.length.toLocaleString('bn-BD')
-      : String(filtered.length)
-
-  const coinDisplay =
-    lang === 'bn' ? coins.toLocaleString('bn-BD') : String(coins)
-
-  // লগইন করা থাকলে সরাসরি /add-biodata পেজে পাঠাবে; লগইন না থাকলে /my-biodata পেজে পাঠাবে
   const openAdd = async () => {
-    if (checkingAuthForAdd) return
     setCheckingAuthForAdd(true)
-
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-
-      if (!user) {
-        router.push('/my-biodata')
-        return
+      if (supabase) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
+        if (!session) {
+          const {
+            data: { user },
+          } = await supabase.auth.getUser()
+          if (!user) {
+            router.push('/my-biodata?next=/add-biodata')
+            return
+          }
+        }
       }
-
       router.push('/add-biodata')
     } finally {
       setCheckingAuthForAdd(false)
     }
   }
 
-  const handleCoinPurchase = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!trxId.trim() || !payerPhone.trim()) return
-    updateCoins(coins + selectedPack.coins)
-    setCoinSuccessMsg(
-      lang === 'bn'
-        ? `ধন্যবাদ! আপনার অ্যাকাউন্টে ${selectedPack.coins.toLocaleString('bn-BD')}টি কয়েন যোগ করা হয়েছে।`
-        : `Thank you! ${selectedPack.coins} coin(s) have been added to your balance.`,
-    )
-    setTrxId('')
-    setPayerPhone('')
-  }
+  const filtered = useMemo(() => {
+    const q = filters.query.trim().toLowerCase()
+    const d = filters.district.trim().toLowerCase()
+    const m = filters.maritalStatus.trim().toLowerCase()
+
+    return items.filter((item) => {
+      if (track !== 'all' && item.track && item.track !== track) return false
+      if (d && !(item.district || '').toLowerCase().includes(d)) return false
+      if (m) {
+        const status = (item.maritalStatus || '').toLowerCase()
+        if (m === 'unmarried' && !status.includes('অবিবাহিত') && !status.includes('unmarried')) {
+          return false
+        }
+        if (
+          m === 'divorced_widowed' &&
+          !status.includes('তালাক') &&
+          !status.includes('বিধবা') &&
+          !status.includes('বিপত্নীক') &&
+          !status.includes('divorced') &&
+          !status.includes('widowed')
+        ) {
+          return false
+        }
+      }
+      if (q) {
+        const haystack = [
+          item.name,
+          item.education,
+          item.profession,
+          item.district,
+          item.summary,
+          biodataCode(item.id),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+        if (!haystack.includes(q)) return false
+      }
+      return true
+    })
+  }, [items, track, filters])
+
+  const count = filtered.length
+  const coinDisplay = lang === 'bn' ? coins.toLocaleString('bn-BD') : String(coins)
 
   const handleSendContactRequest = (e: React.FormEvent) => {
     e.preventDefault()
@@ -453,6 +468,19 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
     setSenderName('')
     setSenderPhone('')
     setSenderNote('')
+  }
+
+  const handleCoinPurchase = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!payerPhone.trim() || !trxId.trim()) return
+    updateCoins(coins + selectedPack.coins)
+    setCoinSuccessMsg(
+      lang === 'bn'
+        ? `${selectedPack.coins} কয়েন যুক্ত হয়েছে (TrxID: ${trxId.trim()})।`
+        : `${selectedPack.coins} coins added (TrxID: ${trxId.trim()}).`,
+    )
+    setPayerPhone('')
+    setTrxId('')
   }
 
   const trackTabs: { key: TrackFilter; label: string }[] = [
@@ -470,17 +498,16 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#FDF8F2] text-[#2A1418]">
-      {/* Top Royal Maroon & Gold Header */}
+      {/* Top Royal Maroon & Gold Header with Corner Logo */}
       <header className="no-print sticky top-0 z-30 border-b border-[#D4AF37]/35 bg-[#FDF8F2]/95 backdrop-blur">
         <div className="h-1 w-full bg-gradient-to-r from-[#7A1C24] via-[#D4AF37] to-[#7A1C24]" />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
-          <a href="#" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <span
-              aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/70 bg-[#7A1C24] font-serif text-base font-semibold text-[#F7E7B4] shadow-2xs sm:size-10 sm:text-lg"
-            >
-              {lang === 'bn' ? 'ব' : 'B'}
-            </span>
+          <a href="#" className="flex min-w-0 items-center gap-2.5">
+            <img
+              src="/logo.png"
+              alt="biyebari logo"
+              className="size-10 shrink-0 rounded-xl border border-[#D4AF37]/70 bg-[#FDF8F2] object-contain p-0.5 shadow-2xs sm:size-11"
+            />
             <div className="flex min-w-0 flex-col">
               <span className="truncate font-serif text-lg font-bold leading-none text-[#7A1C24] sm:text-xl">
                 {t('brand')}
@@ -587,7 +614,27 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
             </div>
 
             <div className="w-full flex-1">
-              <ModestUnionSymbolicArtwork />
+              <div className="relative mx-auto w-full max-w-[360px] sm:max-w-sm">
+                <div
+                  aria-hidden="true"
+                  className="absolute -inset-2.5 rounded-[2rem] bg-gradient-to-br from-[#D4AF37]/25 via-[#7A1C24]/15 to-[#D4AF37]/10 blur-xl"
+                />
+                <div className="relative flex flex-col items-center overflow-hidden rounded-[1.5rem] border border-[#D4AF37]/55 bg-[#FDF8F2] p-5 text-center shadow-xl sm:rounded-[1.75rem] sm:p-6">
+                  <img
+                    src="/logo.png"
+                    alt="biyebari logo"
+                    className="h-40 w-auto max-w-full rounded-2xl border border-[#D4AF37]/35 object-contain p-2 sm:h-48"
+                  />
+                  <div className="mt-4 border-t border-[#D4AF37]/35 pt-3">
+                    <p className="text-xs font-semibold tracking-wide text-[#7A1C24]">
+                      পবিত্র নিকাহ • শালীনতা • বরকত
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#5C3A40] sm:text-sm">
+                      শালীনতা ও পরিবারের সম্মতিতে পবিত্র নিকাহর সুন্দর সূচনা—শুধু মুসলিম ভাই-বোনদের জন্য।
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -617,7 +664,7 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
             })}
           </div>
 
-          <FilterBar value={filters} onChange={setFilters} />
+          <FilterBar value={filters} onChange={setFilters} lang={lang} />
 
           <p className="text-sm font-medium text-[#5C3A40]" aria-live="polite">
             {`${count} ${t('results')}`}
@@ -633,6 +680,7 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
                 <BiodataCard
                   key={item.id}
                   item={item}
+                  lang={lang}
                   onOpen={() => setSelected(item)}
                 />
               ))}
@@ -644,15 +692,22 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
       {/* Royal Maroon & Gold Footer */}
       <footer className="no-print border-t border-[#D4AF37]/40 bg-[#7A1C24] text-[#FDF8F2]">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-7 text-center sm:flex-row sm:items-center sm:justify-between sm:py-8 sm:text-left">
-          <div>
-            <p className="font-serif text-lg text-[#F7E7B4]">
-              {t('brand')} · biyebari.live
-            </p>
-            <p className="text-xs text-[#FDF8F2]/80">
-              {lang === 'bn'
-                ? 'কলেজ, মাদ্রাসা বা যেকোনো পেশার মুসলিম পাত্র-পাত্রীর শালীন ঠিকানা'
-                : 'A modest space for Muslim brides and grooms from all backgrounds'}
-            </p>
+          <div className="flex items-center justify-center gap-3 sm:justify-start">
+            <img
+              src="/logo.png"
+              alt="biyebari logo"
+              className="size-10 shrink-0 rounded-xl border border-[#D4AF37]/60 bg-[#FDF8F2] object-contain p-0.5"
+            />
+            <div>
+              <p className="font-serif text-lg text-[#F7E7B4]">
+                {t('brand')} · biyebari.live
+              </p>
+              <p className="text-xs text-[#FDF8F2]/80">
+                {lang === 'bn'
+                  ? 'কলেজ, মাদ্রাসা বা যেকোনো পেশার মুসলিম পাত্র-পাত্রীর শালীন ঠিকানা'
+                  : 'A modest space for Muslim brides and grooms from all backgrounds'}
+              </p>
+            </div>
           </div>
           <p className="text-sm leading-relaxed text-[#FDF8F2]/90">
             {t('footerText')}
@@ -680,7 +735,7 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
       >
         {selected && (
           <div className="flex flex-col gap-4">
-            <BiodataDetail item={selected} />
+            <BiodataDetail item={selected} lang={lang} />
             <div className="no-print rounded-2xl border border-[#D4AF37]/50 bg-[#FDF8F2] p-4">
               <p className="text-sm font-semibold text-[#7A1C24]">
                 {lang === 'bn'
