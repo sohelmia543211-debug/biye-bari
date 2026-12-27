@@ -11,6 +11,19 @@ const supabaseAnonKey =
 
 let browserClient: SupabaseClient | undefined
 
-export const supabase: SupabaseClient =
-  browserClient ??
-  (browserClient = createBrowserClient(supabaseUrl, supabaseAnonKey))
+export function getSupabaseBrowserClient(): SupabaseClient {
+  if (!browserClient) {
+    browserClient = createBrowserClient(supabaseUrl, supabaseAnonKey, {
+      cookieOptions: {
+        path: '/',
+        sameSite: 'lax',
+        secure:
+          typeof window !== 'undefined' &&
+          window.location.protocol === 'https:',
+      },
+    })
+  }
+  return browserClient
+}
+
+export const supabase: SupabaseClient = getSupabaseBrowserClient()
