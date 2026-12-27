@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
-import { ArrowLeft, Pencil, ShieldCheck, Trash2 } from 'lucide-react'
+import { ArrowLeft, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import {
   biodataCode,
   districts,
@@ -13,29 +14,6 @@ import {
 } from '@/lib/biodata-options'
 import { useLang } from '@/lib/i18n'
 import { supabase } from '@/lib/supabase'
-
-function GoogleColorIcon() {
-  return (
-    <svg className="size-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.54-1.14 2.85-2.4 3.72v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.72z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
-      />
-    </svg>
-  )
-}
 
 function CoupleEmblemLogo() {
   return (
@@ -47,7 +25,6 @@ function CoupleEmblemLogo() {
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        {/* Groom (১টা ছেলে — শালীন পাগড়ি/টুপি ও কলারের ছায়া) */}
         <circle cx="20" cy="11" r="5.5" fill="#7A1C24" stroke="#D4AF37" strokeWidth="1.5" />
         <path
           d="M15 8.5C16.5 5.5 23.5 5.5 25 8.5"
@@ -69,14 +46,10 @@ function CoupleEmblemLogo() {
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-
-        {/* Center Gold Nikah/Union Spark */}
         <path
           d="M32 14L33.6 17.4L37 19L33.6 20.6L32 24L30.4 20.6L27 19L30.4 17.4L32 14Z"
           fill="#D4AF37"
         />
-
-        {/* Bride (১টা মেয়ে — শালীন হিজাব/ওড়নার ছায়া) */}
         <circle cx="44" cy="11" r="5.5" fill="#7A1C24" stroke="#D4AF37" strokeWidth="1.5" />
         <path
           d="M37.5 13C37.5 8.2 40.4 5.5 44 5.5C47.6 5.5 50.5 8.2 50.5 13C50.5 15.6 49.4 17.5 48 18.6"
@@ -101,80 +74,119 @@ function CoupleEmblemLogo() {
 
 export default function MyBiodataPage() {
   const { lang, l } = useLang()
+  const router = useRouter()
 
   const [user, setUser] = useState<User | null>(null)
   const [authChecking, setAuthChecking] = useState(true)
+  const [loadingRecord, setLoadingRecord] = useState(false)
   const [record, setRecord] = useState<PublicBiodata | null>(null)
   const [statusMsg, setStatusMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [googleLoading, setGoogleLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     let active = true
 
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return
-      setUser(data.session?.user ?? null)
+      const sessionUser = data.session?.user ?? null
+      setUser(sessionUser)
       setAuthChecking(false)
+
+      if (!sessionUser) {
+        router.replace('/login?next=/my-biodata')
+      }
     })
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return
-      setUser(session?.user ?? null)
+      const sessionUser = session?.user ?? null
+      setUser(sessionUser)
       setAuthChecking(false)
+
+      if (!sessionUser) {
+        router.replace('/login?next=/my-biodata')
+      }
     })
 
     return () => {
       active = false
       listener.subscription.unsubscribe()
     }
-  }, [])
+  }, [router])
 
-  const handleGoogleLogin = async () => {
-    setErrorMsg('')
-    setStatusMsg('')
-    setGoogleLoading(true)
+  useEffect(() => {
+    if (!user) return
+    let active = true
 
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/my-biodata`,
-        },
-      })
+    async function loadMyBiodata() {
+      setLoadingRecord(true)
+      setErrorMsg('')
+
+      const { data, error } = await supabase
+        .from('biodata')
+        .select('*')
+        .eq('user_id', user!.id)
+        .order('id', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      if (!active) return
 
       if (error) {
         setErrorMsg(
           lang === 'bn'
-            ? `Google লগইনে সমস্যা হয়েছে: ${error.message}`
-            : `Google sign-in failed: ${error.message}`,
+            ? 'আপনার বায়োডাটা লোড করতে সমস্যা হয়েছে।'
+            : 'Failed to load your biodata.',
         )
-        setGoogleLoading(false)
+      } else {
+        setRecord((data as PublicBiodata | null) ?? null)
       }
-    } catch {
-      setErrorMsg(
-        lang === 'bn'
-          ? 'Google লগইন শুরু করা যায়নি। আবার চেষ্টা করুন।'
-          : 'Unable to start Google sign-in. Please try again.',
-      )
-      setGoogleLoading(false)
-    }
-  }
 
-  const handleSignOut = async () => {
-    setErrorMsg('')
-    setStatusMsg('')
-    setRecord(null)
-    await supabase.auth.signOut()
-  }
+      setLoadingRecord(false)
+    }
+
+    loadMyBiodata()
+
+    return () => {
+      active = false
+    }
+  }, [user, lang])
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!record) return
+    if (!record || !user || saving) return
 
+    setSaving(true)
     setErrorMsg('')
-    // TODO: Supabase `biodata` টেবিলের `id` দিয়ে তথ্য update করুন
+    setStatusMsg('')
+
+    const { error } = await supabase
+      .from('biodata')
+      .update({
+        name: record.name,
+        age: record.age,
+        marital: record.marital,
+        district: record.district,
+        education: record.education,
+        profession: record.profession,
+        about: record.about,
+      })
+      .eq('id', record.id)
+      .eq('user_id', user.id)
+
+    setSaving(false)
+
+    if (error) {
+      setErrorMsg(
+        lang === 'bn'
+          ? 'তথ্য আপডেট করা যায়নি। আবার চেষ্টা করুন।'
+          : 'Could not update biodata. Please try again.',
+      )
+      return
+    }
+
     setStatusMsg(
       lang === 'bn'
         ? `বায়োডাটা ${biodataCode(record.id)}-এর তথ্য সফলভাবে আপডেট করা হয়েছে।`
@@ -183,7 +195,7 @@ export default function MyBiodataPage() {
   }
 
   const handleDeleteBiodata = async () => {
-    if (!record) return
+    if (!record || !user) return
 
     if (!confirmDelete) {
       setConfirmDelete(true)
@@ -191,7 +203,23 @@ export default function MyBiodataPage() {
     }
 
     setErrorMsg('')
-    // TODO: Supabase `biodata` টেবিল থেকে `id` দিয়ে delete করুন
+    setStatusMsg('')
+
+    const { error } = await supabase
+      .from('biodata')
+      .delete()
+      .eq('id', record.id)
+      .eq('user_id', user.id)
+
+    if (error) {
+      setErrorMsg(
+        lang === 'bn'
+          ? 'বায়োডাটা ডিলিট করা যায়নি।'
+          : 'Failed to delete biodata.',
+      )
+      return
+    }
+
     setStatusMsg(
       lang === 'bn'
         ? `বায়োডাটা ${biodataCode(record.id)} ডিলিট করা হয়েছে।`
@@ -201,10 +229,20 @@ export default function MyBiodataPage() {
     setConfirmDelete(false)
   }
 
+  if (authChecking || !user) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#FDF8F2] px-4 text-[#7A1C24]">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-[#D4AF37]/45 bg-white px-5 py-3.5 text-sm font-semibold shadow-2xs">
+          <Loader2 className="size-4 animate-spin text-[#C59B27]" aria-hidden="true" />
+          <span>{lang === 'bn' ? 'লগইন পেজে নিয়ে যাওয়া হচ্ছে...' : 'Redirecting to login...'}</span>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-dvh bg-[#FDF8F2] px-4 py-8 text-[#2A1418]">
       <div className="mx-auto flex max-w-xl flex-col gap-6">
-        {/* Top Bar */}
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/"
@@ -217,98 +255,36 @@ export default function MyBiodataPage() {
           <CoupleEmblemLogo />
         </div>
 
-        {/* Main Card */}
         <div className="overflow-hidden rounded-3xl border border-[#D4AF37]/45 bg-white shadow-md">
-          {/* Top Gold Accent Bar */}
           <div className="h-1.5 w-full bg-gradient-to-r from-[#7A1C24] via-[#D4AF37] to-[#7A1C24]" />
 
           <div className="p-6 sm:p-8">
             <h1 className="font-serif text-2xl font-bold leading-snug text-[#7A1C24] sm:text-3xl">
               {lang === 'bn' ? 'আমার বায়োডাটা' : 'My Biodata'}
             </h1>
+            <p className="mt-1 text-xs font-medium text-[#5C3A40]">{user.email}</p>
 
-            <p className="mt-2 text-sm leading-relaxed text-[#5C3A40]">
-              {lang === 'bn'
-                ? 'Google দিয়ে লগইন বা সাইনআপ করুন।'
-                : 'Sign in or sign up with Google.'}
-            </p>
-
-            {/* Google Login Box */}
-            <div className="mt-6 rounded-2xl border border-[#D4AF37]/35 bg-[#FDF8F2] p-5">
-              {authChecking ? (
-                <div className="py-2 text-center text-sm font-medium text-[#7A1C24]">
-                  {lang === 'bn' ? 'সেশন যাচাই করা হচ্ছে...' : 'Checking session...'}
-                </div>
-              ) : user ? (
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="flex size-11 shrink-0 items-center justify-center rounded-full border border-[#D4AF37] bg-[#7A1C24] text-sm font-bold text-[#F7E7B4]">
-                      {(user.email?.[0] ?? 'G').toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[#9A7418]">
-                        {lang === 'bn' ? 'লগইন সম্পন্ন' : 'Signed In'}
-                      </p>
-                      <p className="truncate text-sm font-bold text-[#2A1418]">
-                        {user.email}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    className="rounded-xl border border-[#7A1C24]/25 bg-white px-4 py-2 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#7A1C24]/5"
-                  >
-                    {lang === 'bn' ? 'লগআউট' : 'Sign Out'}
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center text-center">
-                  <button
-                    type="button"
-                    onClick={handleGoogleLogin}
-                    disabled={googleLoading}
-                    className="group flex w-full items-center justify-center gap-3 rounded-2xl border border-[#D4AF37]/70 bg-white px-5 py-3.5 text-sm font-bold text-[#2A1418] shadow-sm transition hover:border-[#7A1C24] hover:bg-[#FFFDF9] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <GoogleColorIcon />
-                    <span>
-                      {googleLoading
-                        ? lang === 'bn'
-                          ? 'Google-এ নিয়ে যাওয়া হচ্ছে...'
-                          : 'Redirecting to Google...'
-                        : lang === 'bn'
-                          ? 'Google দিয়ে লগইন / সাইনআপ'
-                          : 'Continue with Google'}
-                    </span>
-                  </button>
-
-                  <div className="mt-3.5 flex items-center justify-center gap-1.5 text-xs text-[#6E4B52]">
-                    <ShieldCheck className="size-4 shrink-0 text-[#C59B27]" aria-hidden="true" />
-                    <span>
-                      {lang === 'bn' ? 'শুধু Google লগইন' : 'Google sign-in only'}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Hadith Note Below Login Box */}
-            <div className="mt-5 rounded-2xl border border-[#D4AF37]/40 bg-gradient-to-b from-[#FDF8F2] to-[#FAF1E4] px-4 py-3.5 text-center">
-              <div className="mb-1.5 flex items-center justify-center gap-2">
-                <span className="h-px w-8 bg-[#D4AF37]/60" />
-                <span className="text-[11px] font-bold tracking-wider text-[#9A7418]">
-                  ✦ বিবাহ ও শালীনতা ✦
-                </span>
-                <span className="h-px w-8 bg-[#D4AF37]/60" />
+            {loadingRecord ? (
+              <div className="mt-6 flex items-center gap-2 text-sm text-[#5C3A40]">
+                <Loader2 className="size-4 animate-spin text-[#7A1C24]" aria-hidden="true" />
+                <span>{lang === 'bn' ? 'বায়োডাটা লোড হচ্ছে...' : 'Loading biodata...'}</span>
               </div>
-              <p className="text-xs leading-relaxed font-medium text-[#4A262D] sm:text-sm">
-                হাদিসে এসেছে, &ldquo;বান্দা যখন বিয়ে করে, তখন সে তার দ্বীনের (ঈমানের) অর্ধেক পূর্ণ করে ফেলে। বাকি অর্ধেকের ব্যাপারে সে যেন আল্লাহকে ভয় করে।&rdquo;{' '}
-                <span className="font-semibold text-[#7A1C24]">
-                  (শুআবুল ঈমান, বায়হাকি)
-                </span>
-              </p>
-            </div>
+            ) : !record ? (
+              <div className="mt-6 rounded-2xl border border-[#D4AF37]/40 bg-[#FDF8F2] p-5 text-center">
+                <p className="text-sm font-medium text-[#4A262D]">
+                  {lang === 'bn'
+                    ? 'আপনার অ্যাকাউন্টে এখনো কোনো বায়োডাটা যোগ করা হয়নি।'
+                    : 'No biodata is linked to your account yet.'}
+                </p>
+                <Link
+                  href="/add-biodata"
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#7A1C24] px-5 py-2.5 text-sm font-semibold text-[#FDF8F2] transition hover:bg-[#5E131A]"
+                >
+                  <Plus className="size-4 text-[#D4AF37]" aria-hidden="true" />
+                  {lang === 'bn' ? 'বায়োডাটা যোগ করুন' : 'Add Biodata'}
+                </Link>
+              </div>
+            ) : null}
 
             {errorMsg && (
               <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
@@ -324,7 +300,6 @@ export default function MyBiodataPage() {
           </div>
         </div>
 
-        {/* Editable Biodata Form (when record is loaded) */}
         {record && (
           <form
             onSubmit={handleSaveEdit}
@@ -425,10 +400,17 @@ export default function MyBiodataPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-full bg-[#7A1C24] px-6 py-2.5 text-sm font-semibold text-[#FDF8F2] transition hover:bg-[#5E131A]"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-full bg-[#7A1C24] px-6 py-2.5 text-sm font-semibold text-[#FDF8F2] transition hover:bg-[#5E131A] disabled:opacity-60"
               >
                 <Pencil className="size-4 text-[#D4AF37]" aria-hidden="true" />
-                {lang === 'bn' ? 'পরিবর্তন সেভ করুন' : 'Save Changes'}
+                {saving
+                  ? lang === 'bn'
+                    ? 'সেভ হচ্ছে...'
+                    : 'Saving...'
+                  : lang === 'bn'
+                    ? 'পরিবর্তন সেভ করুন'
+                    : 'Save Changes'}
               </button>
 
               <button

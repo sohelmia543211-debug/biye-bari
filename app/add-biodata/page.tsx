@@ -19,14 +19,23 @@ export default function AddBiodataPage() {
 
     async function verifyUser() {
       const {
-        data: { user },
-      } = await supabase.auth.getUser()
+        data: { session },
+      } = await supabase.auth.getSession()
 
       if (!active) return
 
-      if (!user) {
-        router.replace('/my-biodata')
-        return
+      const currentUser = session?.user ?? null
+      if (!currentUser) {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser()
+
+        if (!active) return
+
+        if (!user) {
+          router.replace('/login?next=/add-biodata')
+          return
+        }
       }
 
       setAuthorized(true)
@@ -35,8 +44,23 @@ export default function AddBiodataPage() {
 
     verifyUser()
 
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return
+
+      if (!session?.user) {
+        setAuthorized(false)
+        router.replace('/login?next=/add-biodata')
+      } else {
+        setAuthorized(true)
+        setCheckingAuth(false)
+      }
+    })
+
     return () => {
       active = false
+      subscription.unsubscribe()
     }
   }, [router])
 
@@ -81,7 +105,7 @@ export default function AddBiodataPage() {
 
       <main className="mx-auto max-w-4xl px-4 py-6 sm:py-8">
         <div className="rounded-3xl border border-[#D4AF37]/40 bg-[#FDF8F2] p-3 sm:p-6">
-          <AddBiodataForm onDone={() => router.push('/my-biodata')} />
+          <AddBiodataForm onDone={() => router.replace('/my-biodata')} />
         </div>
       </main>
     </div>

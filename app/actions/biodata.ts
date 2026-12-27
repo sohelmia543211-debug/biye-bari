@@ -10,6 +10,9 @@ export type AddBiodataState = {
   id?: number | string
 } | null
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
 function cleanText(form: FormData, key: string, max: number, required = false): string {
   const raw = form.get(key)
   const value = typeof raw === 'string' ? raw.trim() : ''
@@ -29,6 +32,9 @@ export async function addBiodata(
   form: FormData,
 ): Promise<AddBiodataState> {
   try {
+    const userId = cleanText(form, 'user_id', 64, true)
+    if (!UUID_REGEX.test(userId)) throw new Error('invalid:user_id')
+
     const age = Number(form.get('age'))
     if (!Number.isInteger(age) || age < 18 || age > 80) throw new Error('invalid:age')
 
@@ -38,16 +44,20 @@ export async function addBiodata(
     const ownerPhone = cleanText(form, 'owner_phone', 20, false) || phone
     if (!/^\+?[0-9\s\-]{8,20}$/.test(ownerPhone)) throw new Error('invalid:owner_phone')
 
-    const accessPassword = cleanText(form, 'access_password', 32, false) || '12345678'
-    if (accessPassword.length < 8) throw new Error('invalid:access_password')
+    const accessPassword = cleanText(form, 'access_password', 32, false)
+    if (accessPassword && accessPassword.length < 8) {
+      throw new Error('invalid:access_password')
+    }
 
+    const birthYear = cleanText(form, 'birth_year', 10, false)
     const gender = oneOf(form, 'gender', genders)
     const religion = oneOf(form, 'religion', religions)
     const marital = oneOf(form, 'marital', maritals)
     const name = cleanText(form, 'name', 80, true)
     const district = cleanText(form, 'district', 40, true)
 
-    const payload = {
+    const payload: Record<string, unknown> = {
+      user_id: userId,
       gender,
       name,
       age,
@@ -66,8 +76,15 @@ export async function addBiodata(
       expectation: cleanText(form, 'expectation', 600),
       guardian_phone: phone,
       owner_phone: ownerPhone,
-      access_password: accessPassword,
       is_approved: true,
+    }
+
+    if (birthYear) {
+      payload.birth_year = birthYear
+    }
+
+    if (accessPassword) {
+      payload.access_password = accessPassword
     }
 
     const { data, error } = await supabase
