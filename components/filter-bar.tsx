@@ -1,9 +1,10 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { RotateCcw, Search } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
+import { supabase } from '@/lib/supabase'
 import {
-  districts,
   genderLabel,
   maritalLabel,
   maritals,
@@ -44,19 +45,61 @@ export const defaultFilters: Filters = {
   query: '',
 }
 
+type DistrictOption = {
+  id: string
+  name_bn: string
+  name_en?: string | null
+}
+
 const selectClass =
   'w-full rounded-xl border border-[#D4AF37]/45 bg-[#FDF8F2]/70 px-3 py-2.5 text-sm text-[#2A1418] outline-none transition focus:border-[#7A1C24] focus:bg-white focus:ring-2 focus:ring-[#D4AF37]/30'
 
 export function FilterBar({
   value,
   onChange,
+  onRequireAuth,
 }: {
   value: Filters
   onChange: (f: Filters) => void
+  onRequireAuth?: () => boolean
 }) {
   const { t, l, lang } = useLang()
-  const set = <K extends keyof Filters>(key: K, v: Filters[K]) =>
+  const [districts, setDistricts] = useState<DistrictOption[]>([])
+  const [loadingDistricts, setLoadingDistricts] = useState(true)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadDistricts() {
+      setLoadingDistricts(true)
+      const { data, error } = await supabase
+        .from('districts')
+        .select('id, name_bn, name_en')
+        .order('sort_order', { ascending: true })
+        .order('name_bn', { ascending: true })
+
+      if (!active) return
+      if (!error && data) {
+        setDistricts(data)
+      }
+      setLoadingDistricts(false)
+    }
+
+    loadDistricts()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const guard = () => {
+    if (!onRequireAuth) return true
+    return onRequireAuth()
+  }
+
+  const set = <K extends keyof Filters>(key: K, v: Filters[K]) => {
+    if (!guard()) return
     onChange({ ...value, [key]: v })
+  }
 
   const genderTabs: (Gender | 'all')[] = ['all', 'groom', 'bride']
 
@@ -72,7 +115,6 @@ export function FilterBar({
   return (
     <div className="flex flex-col gap-4 rounded-3xl border border-[#D4AF37]/45 bg-white/95 p-4 shadow-sm sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Gender Selector: সব / পাত্র / পাত্রী */}
         <div
           role="radiogroup"
           aria-label={t('lookingFor')}
@@ -97,7 +139,6 @@ export function FilterBar({
           ))}
         </div>
 
-        {/* Search Input (Code, Name, Profession, Education) */}
         <label className="relative flex-1 sm:max-w-sm">
           <span className="sr-only">{t('search')}</span>
           <Search
@@ -119,7 +160,6 @@ export function FilterBar({
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {/* Profession / Category Filter */}
         <label className="flex flex-col gap-1">
           <span className="text-xs font-semibold text-[#4A262D]">
             {lang === 'bn' ? 'পেশা / ধরন' : 'Profession'}
@@ -140,7 +180,6 @@ export function FilterBar({
           </select>
         </label>
 
-        {/* Marital Status */}
         <label className="flex flex-col gap-1">
           <span className="text-xs font-semibold text-[#4A262D]">
             {t('marital')}
@@ -159,26 +198,31 @@ export function FilterBar({
           </select>
         </label>
 
-        {/* District */}
         <label className="flex flex-col gap-1">
           <span className="text-xs font-semibold text-[#4A262D]">
             {t('district')}
           </span>
           <select
+            disabled={loadingDistricts}
             value={value.district}
             onChange={(e) => set('district', e.target.value)}
             className={selectClass}
           >
-            <option value="all">{t('all')}</option>
+            <option value="all">
+              {loadingDistricts
+                ? lang === 'bn'
+                  ? 'লোড হচ্ছে...'
+                  : 'Loading...'
+                : t('all')}
+            </option>
             {districts.map((d) => (
-              <option key={d} value={d}>
-                {d}
+              <option key={d.id} value={d.name_bn}>
+                {lang === 'bn' ? d.name_bn : d.name_en || d.name_bn}
               </option>
             ))}
           </select>
         </label>
 
-        {/* Age Range */}
         <div className="flex flex-col gap-1">
           <span className="text-xs font-semibold text-[#4A262D]">
             {t('ageRange')}
@@ -208,11 +252,13 @@ export function FilterBar({
           </div>
         </div>
 
-        {/* Reset Button */}
         <div className="col-span-2 flex items-end lg:col-span-1">
           <button
             type="button"
-            onClick={() => onChange(defaultFilters)}
+            onClick={() => {
+              if (!guard()) return
+              onChange(defaultFilters)
+            }}
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-[#FDF8F2] px-3 py-2.5 text-sm font-semibold text-[#7A1C24] transition-colors hover:border-[#7A1C24]/50 hover:bg-[#FAF0D7]"
           >
             <RotateCcw className="size-4 text-[#C59B27]" aria-hidden="true" />

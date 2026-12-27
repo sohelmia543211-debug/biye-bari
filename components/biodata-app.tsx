@@ -137,44 +137,28 @@ function matchesProfession(item: PublicBiodata, category: ProfessionFilter): boo
 
 function BrandShowcaseCard({ lang }: { lang: 'bn' | 'en' }) {
   return (
-    <div className="relative mx-auto w-full max-w-[360px] sm:max-w-sm">
-      <div
-        aria-hidden="true"
-        className="absolute -inset-2.5 rounded-[2rem] bg-gradient-to-br from-[#D4AF37]/25 via-[#7A1C24]/15 to-[#D4AF37]/10 blur-xl"
-      />
+    <div className="mx-auto w-full max-w-2xl">
+      <div className="flex items-center gap-3 rounded-2xl border border-[#D4AF37]/50 bg-[#FDF8F2] px-3.5 py-2.5 shadow-sm sm:gap-4 sm:px-5 sm:py-3">
+        <img
+          src="/logo.png"
+          alt="biyebari logo"
+          className="h-12 w-12 shrink-0 rounded-xl border border-[#D4AF37]/45 bg-[#FDF8F2] object-contain p-1 sm:h-14 sm:w-14"
+        />
 
-      <div className="relative flex flex-col items-center overflow-hidden rounded-[1.5rem] border border-[#D4AF37]/55 bg-[#FDF8F2] p-4 text-center shadow-xl sm:rounded-[1.75rem] sm:p-6">
-        <div className="flex w-full items-center justify-center rounded-2xl bg-[#FDF8F2] p-2">
-          <img
-            src="/logo.png"
-            alt="biyebari logo"
-            className="h-32 w-auto max-w-full object-contain sm:h-44"
-          />
-        </div>
-
-        <div className="mt-2.5 flex items-center gap-1.5 text-[#C59B27]" aria-hidden="true">
-          <span className="h-px w-8 bg-[#D4AF37]/50" />
-          <Sparkles className="size-3.5" />
-          <span className="h-px w-8 bg-[#D4AF37]/50" />
-        </div>
-
-        <div className="mt-2 w-full">
-          <p className="text-sm font-bold tracking-wide text-[#7A1C24] sm:text-base">
+        <div className="min-w-0 flex-1 text-left">
+          <div className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#7A1C24] sm:text-sm">
+            <Sparkles className="size-3.5 shrink-0 text-[#C59B27]" aria-hidden="true" />
+            <span className="truncate">
+              {lang === 'bn'
+                ? 'পবিত্র নিকাহ • শালীনতা • বরকত'
+                : 'Sacred Nikah • Modesty • Barakah'}
+            </span>
+          </div>
+          <p className="mt-0.5 line-clamp-1 text-[11px] text-[#5C3A40] sm:text-xs">
             {lang === 'bn'
-              ? 'পবিত্র নিকাহ • শালীনতা • বরকত'
-              : 'Sacred Nikah • Modesty • Barakah'}
+              ? 'বায়োডাটা ফ্রি • শুধু মুসলিম পাত্র-পাত্রী • ছবি ছাড়া শালীন মাধ্যম'
+              : 'Free biodata • Muslims only • Modest & photo-free'}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#5C3A40] sm:text-sm">
-            {lang === 'bn'
-              ? 'বায়োডাটা যোগ করা সম্পূর্ণ ফ্রি — শালীনতা ও পরিবারের সম্মতিতে পবিত্র নিকাহর সুন্দর সূচনা।'
-              : 'Adding biodata is completely free — a modest, family-guided start toward sacred Nikah.'}
-          </p>
-          <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/45 bg-[#F7EFE3] px-3 py-1 text-[11px] font-semibold text-[#7A1C24] sm:text-xs">
-            <Sparkles className="size-3 text-[#C59B27]" aria-hidden="true" />
-            {lang === 'bn'
-              ? 'শুধু মুসলিম পাত্র-পাত্রীর জন্য • ছবি ছাড়া শালীন মাধ্যম'
-              : 'Exclusively for Muslims • Modest & Photo-Free'}
-          </span>
         </div>
       </div>
     </div>
@@ -186,6 +170,7 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
   const router = useRouter()
 
   const [user, setUser] = useState<User | null>(null)
+  const [authReady, setAuthReady] = useState(false)
   const [filters, setFilters] = useState<Filters>(defaultFilters)
   const [track, setTrack] = useState<TrackFilter>('all')
   const [selected, setSelected] = useState<PublicBiodata | null>(null)
@@ -209,6 +194,7 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return
       setUser(session?.user ?? null)
+      setAuthReady(true)
     })
 
     const {
@@ -216,6 +202,7 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return
       setUser(session?.user ?? null)
+      setAuthReady(true)
     })
 
     return () => {
@@ -228,11 +215,33 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
     router.push(`/login?next=${encodeURIComponent(nextPath)}`)
   }
 
-  const requireLogin = (nextPath = '/') => {
-    if (!user) {
+  const getActiveUser = async (): Promise<User | null> => {
+    if (user) return user
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+      if (session?.user) {
+        setUser(session.user)
+        setAuthReady(true)
+        return session.user
+      }
+    } catch {
+      // ignore session lookup failure and fall back to login
+    }
+    return null
+  }
+
+  const ensureLoginOrRedirect = async (
+    nextPath = '/',
+    onAuthenticated?: (activeUser: User) => void,
+  ): Promise<boolean> => {
+    const activeUser = await getActiveUser()
+    if (!activeUser) {
       goToLogin(nextPath)
       return false
     }
+    onAuthenticated?.(activeUser)
     return true
   }
 
@@ -262,34 +271,34 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
 
   const openAdd = async () => {
     if (checkingAuthForAdd) return
-    if (user) {
-      router.push('/add-biodata')
-      return
-    }
-
     setCheckingAuthForAdd(true)
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
-
-      if (session?.user) {
-        setUser(session.user)
+      const activeUser = await getActiveUser()
+      if (activeUser) {
         router.push('/add-biodata')
         return
       }
-
-      goToLogin('/add-biodata')
-    } catch {
       goToLogin('/add-biodata')
     } finally {
       setCheckingAuthForAdd(false)
     }
   }
 
-  const handleSendContactRequest = (e: React.FormEvent) => {
+  const handleMyBiodataClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (user) return
     e.preventDefault()
-    if (!requireLogin('/')) return
+    const activeUser = await getActiveUser()
+    if (activeUser) {
+      router.push('/my-biodata')
+      return
+    }
+    goToLogin('/my-biodata')
+  }
+
+  const handleSendContactRequest = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const ok = await ensureLoginOrRedirect('/')
+    if (!ok) return
     if (!contactTarget || !senderName.trim() || !senderPhone.trim()) return
     const code = biodataCode(contactTarget.id)
     setRequestSentMsg(
@@ -302,9 +311,10 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
     setSenderNote('')
   }
 
-  const handleServiceInquiry = (e: React.FormEvent) => {
+  const handleServiceInquiry = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!requireLogin('/')) return
+    const ok = await ensureLoginOrRedirect('/')
+    if (!ok) return
     if (!serviceModal || !serviceName.trim() || !servicePhone.trim()) return
     setServiceSentMsg(
       lang === 'bn'
@@ -349,6 +359,7 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link
               href={user ? '/my-biodata' : '/login?next=/my-biodata'}
+              onClick={handleMyBiodataClick}
               className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D4AF37]/55 bg-white px-3 py-1.5 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#7A1C24]/5 sm:text-sm"
             >
               <UserCheck className="size-3.5 text-[#C59B27] sm:size-4" aria-hidden="true" />
@@ -357,9 +368,13 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
                   ? lang === 'bn'
                     ? 'আমার বায়োডাটা'
                     : 'My Biodata'
-                  : lang === 'bn'
-                    ? 'লগইন'
-                    : 'Login'}
+                  : authReady
+                    ? lang === 'bn'
+                      ? 'লগইন'
+                      : 'Login'
+                    : lang === 'bn'
+                      ? 'যাচাই...'
+                      : 'Checking...'}
               </span>
             </Link>
 
@@ -491,8 +506,9 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => {
-                    if (!requireLogin('/')) return
+                  onClick={async () => {
+                    const ok = await ensureLoginOrRedirect('/')
+                    if (!ok) return
                     setTrack(tab.key)
                   }}
                   className={`rounded-full border px-3 py-1.5 text-xs font-medium transition sm:px-4 sm:text-sm ${
@@ -510,7 +526,11 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
           <FilterBar
             value={filters}
             onChange={setFilters}
-            onRequireAuth={() => requireLogin('/')}
+            onRequireAuth={() => {
+              if (user) return true
+              void ensureLoginOrRedirect('/')
+              return false
+            }}
           />
 
           <p className="text-xs font-medium text-[#5C3A40] sm:text-sm" aria-live="polite">
@@ -527,8 +547,9 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
                 <BiodataCard
                   key={item.id}
                   item={item}
-                  onOpen={() => {
-                    if (!requireLogin('/')) return
+                  onOpen={async () => {
+                    const ok = await ensureLoginOrRedirect('/')
+                    if (!ok) return
                     setSelected(item)
                   }}
                 />
@@ -585,8 +606,9 @@ export function BiodataApp({ items }: { items: PublicBiodata[] }) {
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  if (!requireLogin('/')) return
+                onClick={async () => {
+                  const ok = await ensureLoginOrRedirect('/')
+                  if (!ok) return
                   const target = selected
                   setSelected(null)
                   setRequestSentMsg('')

@@ -77,10 +77,8 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
   const { lang } = useLang()
   const router = useRouter()
 
-  // ১. পাত্র / পাত্রী সুইচ
   const [gender, setGender] = useState<GenderChoice>('male')
 
-  // ২. ব্যক্তিগত পরিচিতি
   const [name, setName] = useState('')
   const [birthYear, setBirthYear] = useState('')
   const [age, setAge] = useState('24')
@@ -90,7 +88,6 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
   const [complexion, setComplexion] = useState('medium_fair')
   const [healthStatus, setHealthStatus] = useState('')
 
-  // ৩. লোকেশন (Supabase districts ও upazilas থেকে ২টা ড্রপডাউন + ঐচ্ছিক ইউনিয়ন)
   const [districts, setDistricts] = useState<DistrictOption[]>([])
   const [upazilas, setUpazilas] = useState<UpazilaOption[]>([])
   const [districtId, setDistrictId] = useState('')
@@ -99,7 +96,6 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
   const [unionArea, setUnionArea] = useState('')
   const [presentAddress, setPresentAddress] = useState('')
 
-  // ৪. শিক্ষা ও পেশা (৭টি ক্যাটাগরি + other কাস্টম ইনপুট ঘর)
   const [educationMedium, setEducationMedium] = useState('madrasa_and_general')
   const [education, setEducation] = useState('')
   const [professionCategory, setProfessionCategory] = useState<ProfessionChoice>('student')
@@ -107,19 +103,16 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
   const [professionNote, setProfessionNote] = useState('')
   const [monthlyIncome, setMonthlyIncome] = useState('')
 
-  // ৫. পাত্র/পাত্রী অনুযায়ী বদলানো দ্বীনি ও বিয়ে-পরবর্তী ঘর
   const [madhhabOrManhaj, setMadhhabOrManhaj] = useState('')
   const [prayerHabit, setPrayerHabit] = useState('')
   const [modestyPractice, setModestyPractice] = useState('')
   const [afterMarriagePlan, setAfterMarriagePlan] = useState('')
   const [marriageArrangement, setMarriageArrangement] = useState('')
 
-  // ৬. পরিবার (বাবা-মা, ভাই-বোন ও পারিবারিক অবস্থা)
   const [parentsInfo, setParentsInfo] = useState('')
   const [siblingsInfo, setSiblingsInfo] = useState('')
   const [familyDetails, setFamilyDetails] = useState('')
 
-  // ৭. প্রত্যাশা ও অভিভাবকের যোগাযোগ
   const [partnerExpectation, setPartnerExpectation] = useState('')
   const [guardianName, setGuardianName] = useState('')
   const [guardianPhone, setGuardianPhone] = useState('')
@@ -269,12 +262,24 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
 
     try {
       const {
-        data: { session },
-      } = await supabase.auth.getSession()
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser()
+
+      if (userError || !user) {
+        setErrorMsg(
+          lang === 'bn'
+            ? 'বায়োডাটা জমা দিতে আগে লগইন করুন।'
+            : 'Please log in before submitting biodata.',
+        )
+        setSubmitting(false)
+        router.push('/login?next=/add-biodata')
+        return
+      }
 
       const { error } = await supabase.from('biodata').insert([
         {
-          user_id: session?.user?.id ?? null,
+          user_id: user.id,
           gender,
           name: name.trim(),
           birth_year: birthYear.trim() || null,
@@ -305,7 +310,6 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
           guardian_name: guardianName.trim() || null,
           guardian_phone: guardianPhone.trim(),
           about: about.trim() || null,
-          is_approved: true,
         },
       ])
 
@@ -363,7 +367,6 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
           : 'A modest biodata form for madrasa scholars, professionals, students, and families. Start by selecting groom or bride.'}
       </div>
 
-      {/* ১. পাত্র / পাত্রী সুইচ */}
       <fieldset className="flex flex-col gap-3 rounded-2xl border border-[#D4AF37]/45 bg-white p-4 shadow-2xs">
         <legend className="px-2 font-serif text-base font-bold text-[#7A1C24]">
           <span className="inline-flex items-center gap-1.5">
@@ -399,7 +402,6 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
         </div>
       </fieldset>
 
-      {/* ২. সাধারণ ও ব্যক্তিগত তথ্য */}
       <fieldset className="flex flex-col gap-4 rounded-2xl border border-[#D4AF37]/40 bg-white p-4 shadow-2xs">
         <legend className="px-2 font-serif text-base font-bold text-[#7A1C24]">
           <span className="inline-flex items-center gap-1.5">
@@ -481,24 +483,21 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
             />
           </Field>
 
-
-<Field label={lang === 'bn' ? 'গায়ের রঙ' : 'Complexion'}>
-  <select
-    value={complexion}
-    onChange={(e) => setComplexion(e.target.value)}
-    className={inputClass}
-  >
-    <option value="fair">{lang === 'bn' ? 'ফর্সা' : 'Fair'}</option>
-    <option value="medium_fair">
-      {lang === 'bn' ? 'উজ্জ্বল শ্যামলা' : 'Light / Medium Fair'}
-    </option>
-    <option value="wheatish">{lang === 'bn' ? 'শ্যামলা' : 'Wheatish'}</option>
-    <option value="black">{lang === 'bn' ? 'কালো' : 'Black'}</option>
-    <option value="dusky">{lang === 'bn' ? 'গভীর শ্যামলা' : 'Dusky'}</option>
-  </select>
-</Field>
-
-
+          <Field label={lang === 'bn' ? 'গায়ের রঙ' : 'Complexion'}>
+            <select
+              value={complexion}
+              onChange={(e) => setComplexion(e.target.value)}
+              className={inputClass}
+            >
+              <option value="fair">{lang === 'bn' ? 'ফর্সা' : 'Fair'}</option>
+              <option value="medium_fair">
+                {lang === 'bn' ? 'উজ্জ্বল শ্যামলা' : 'Light / Medium Fair'}
+              </option>
+              <option value="wheatish">{lang === 'bn' ? 'শ্যামলা' : 'Wheatish'}</option>
+              <option value="black">{lang === 'bn' ? 'কালো' : 'Black'}</option>
+              <option value="dusky">{lang === 'bn' ? 'গভীর শ্যামলা' : 'Dusky'}</option>
+            </select>
+          </Field>
 
           <Field label={lang === 'bn' ? 'শারীরিক ও মানসিক অবস্থা' : 'Health Condition'}>
             <input
@@ -513,7 +512,6 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
         </div>
       </fieldset>
 
-      {/* ৩. লোকেশন (২টা ড্রপডাউন: জেলা ও থানা/উপজেলা + ঐচ্ছিক ইউনিয়ন) */}
       <fieldset className="flex flex-col gap-4 rounded-2xl border border-[#D4AF37]/40 bg-white p-4 shadow-2xs">
         <legend className="px-2 font-serif text-base font-bold text-[#7A1C24]">
           <span className="inline-flex items-center gap-1.5">
@@ -593,7 +591,6 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
         </div>
       </fieldset>
 
-      {/* ৪. শিক্ষা ও পেশা (৭টি অপশন + other কাস্টম ইনপুট ঘর) */}
       <fieldset className="flex flex-col gap-4 rounded-2xl border border-[#D4AF37]/40 bg-white p-4 shadow-2xs">
         <legend className="px-2 font-serif text-base font-bold text-[#7A1C24]">
           {lang === 'bn' ? 'শিক্ষাগত যোগ্যতা ও পেশা' : 'Education & Profession'}
@@ -635,10 +632,6 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
               className={inputClass}
             />
           </Field>
-
-
-
-
 
           <Field label={lang === 'bn' ? 'পেশার ক্যাটাগরি' : 'Profession Category'} required>
             <select
@@ -712,7 +705,6 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
         </div>
       </fieldset>
 
-      {/* ৫. পাত্র/পাত্রী অনুযায়ী বদলানো দ্বীনি ও বিয়ে-পরবর্তী ঘর */}
       <fieldset className="flex flex-col gap-4 rounded-2xl border border-[#D4AF37]/40 bg-white p-4 shadow-2xs">
         <legend className="px-2 font-serif text-base font-bold text-[#7A1C24]">
           <span className="inline-flex items-center gap-1.5">
@@ -829,7 +821,6 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
         </Field>
       </fieldset>
 
-      {/* ৬. পরিবার (বাবা-মা, ভাই-বোন ও পারিবারিক অবস্থা) */}
       <fieldset className="flex flex-col gap-4 rounded-2xl border border-[#D4AF37]/40 bg-white p-4 shadow-2xs">
         <legend className="px-2 font-serif text-base font-bold text-[#7A1C24]">
           <span className="inline-flex items-center gap-1.5">
@@ -886,7 +877,6 @@ export function AddBiodataForm({ onDone }: { onDone: () => void }) {
         </Field>
       </fieldset>
 
-      {/* ৭. প্রত্যাশা ও অভিভাবকের যোগাযোগ */}
       <fieldset className="flex flex-col gap-4 rounded-2xl border border-[#D4AF37]/40 bg-white p-4 shadow-2xs">
         <legend className="px-2 font-serif text-base font-bold text-[#7A1C24]">
           <span className="inline-flex items-center gap-1.5">

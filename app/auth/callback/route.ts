@@ -1,24 +1,46 @@
-import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { NextResponse, type NextRequest } from 'next/server'
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
 
-export async function GET(request: Request) {
+function safeNextPath(rawNext: string | null): string {
+  if (!rawNext) return '/'
+  if (!rawNext.startsWith('/') || rawNext.startsWith('//')) return '/'
+  return rawNext
+}
+
+export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/'
+  const next = safeNextPath(searchParams.get('next'))
 
-  const supabaseUrl =
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
-    'https://qclkmazxlstcutzjzttvd.supabase.co'
-  const supabaseAnonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
-    'sb_publishable_GxiV7X6RxhqBw89fYPhYOw_ueERucqs'
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return NextResponse.redirect(`${origin}/login?error=config_missing`)
+  }
 
   if (code) {
-    const supabase = createClient(supabaseUrl, supabaseAnonKey)
+    const cookieStore = await cookies()
+    const response = NextResponse.redirect(`${origin}${next}`)
+
+    const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll()
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            response.cookies.set(name, value, options)
+          })
+        },
+      },
+    })
+
     const { data, error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error && data.user) {
-      await supabase.from('public.users').upsert(
+      await supabase.from('users').upsert(
         {
           id: data.user.id,
           email: data.user.email,
@@ -31,12 +53,12 @@ export async function GET(request: Request) {
             data.user.user_metadata?.picture ||
             null,
         },
-        { onConflict: 'id' }
+        { onConflict: 'id' },
       )
 
-      return NextResponse.redirect(`${origin}${next}`)
+      return response
     }
   }
 
-  return NextResponse.redirect(`${origin}/?error=auth_failed`)
+  return NextResponse.redirect(`${origin}/login?next=${encodeURIComponent(next)}&error=auth_failed`)
 }

@@ -37,10 +37,24 @@ function LoginCard() {
 
   const rawNext = searchParams.get('next') || '/'
   const nextPath = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/'
+  const authError = searchParams.get('error')
 
   const [checkingSession, setCheckingSession] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
+
+  useEffect(() => {
+    if (!authError) return
+    setErrorMsg(
+      lang === 'bn'
+        ? authError === 'config_missing'
+          ? 'সার্ভার কনফিগারেশন (Supabase env) ঠিক নেই।'
+          : 'Google লগইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।'
+        : authError === 'config_missing'
+          ? 'Supabase configuration is missing.'
+          : 'Google sign-in could not be completed. Please try again.',
+    )
+  }, [authError, lang])
 
   useEffect(() => {
     let active = true
@@ -125,7 +139,7 @@ function LoginCard() {
 
         <p className="mt-2 text-sm leading-relaxed text-[#5C3A40]">
           {lang === 'bn'
-            ? 'ফিল্টার, বায়োডাটা বিস্তারিত, বায়োডাটা যোগ বা শপ/সার্ভিস বুকিংয়ের জন্য Google দিয়ে লগইন করুন।'
+            ? 'ফিল্টার, বায়োডাটা বিস্তারিত, বায়োডাটা যোগ বা শপ/সার্ভিস বুকিংয়ের জন্য Google দিয়ে লগইন করুন।'
             : 'Sign in with Google to filter, view biodata details, add biodata, or book services.'}
         </p>
 
@@ -147,7 +161,7 @@ function LoginCard() {
                   ? 'Google-এ নিয়ে যাওয়া হচ্ছে...'
                   : 'Redirecting to Google...'
                 : lang === 'bn'
-                  ? 'Google দিয়ে লগইন / সাইনআপ'
+                  ? 'Google দিয়ে লগইন / সাইনআপ'
                   : 'Continue with Google'}
             </span>
           </button>

@@ -7,13 +7,29 @@ import type { User } from '@supabase/supabase-js'
 import { ArrowLeft, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import {
   biodataCode,
-  districts,
   maritalLabel,
   maritals,
   type PublicBiodata,
 } from '@/lib/biodata-options'
 import { useLang } from '@/lib/i18n'
 import { supabase } from '@/lib/supabase'
+
+type DistrictOption = {
+  id: string
+  name_bn: string
+  name_en?: string | null
+}
+
+type UpazilaOption = {
+  id: string
+  district_id: string
+  name_bn: string
+  name_en?: string | null
+}
+
+type MyBiodataRecord = PublicBiodata & {
+  upazila?: string | null
+}
 
 function CoupleEmblemLogo() {
   return (
@@ -79,22 +95,29 @@ export default function MyBiodataPage() {
   const [user, setUser] = useState<User | null>(null)
   const [authChecking, setAuthChecking] = useState(true)
   const [loadingRecord, setLoadingRecord] = useState(false)
-  const [record, setRecord] = useState<PublicBiodata | null>(null)
+  const [loadingLocations, setLoadingLocations] = useState(false)
+
+  const [districts, setDistricts] = useState<DistrictOption[]>([])
+  const [upazilas, setUpazilas] = useState<UpazilaOption[]>([])
+  const [selectedDistrictId, setSelectedDistrictId] = useState('')
+
+  const [record, setRecord] = useState<MyBiodataRecord | null>(null)
   const [statusMsg, setStatusMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     let active = true
 
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getUser().then(({ data, error }) => {
       if (!active) return
-      const sessionUser = data.session?.user ?? null
-      setUser(sessionUser)
+      const currentUser = error ? null : data.user ?? null
+      setUser(currentUser)
       setAuthChecking(false)
 
-      if (!sessionUser) {
+      if (!currentUser) {
         router.replace('/login?next=/my-biodata')
       }
     })
@@ -115,6 +138,68 @@ export default function MyBiodataPage() {
       listener.subscription.unsubscribe()
     }
   }, [router])
+
+  useEffect(() => {
+    let active = true
+
+    async function loadDistricts() {
+      setLoadingLocations(true)
+      const { data, error } = await supabase
+        .from('districts')
+        .select('id, name_bn, name_en')
+        .order('sort_order', { ascending: true })
+        .order('name_bn', { ascending: true })
+
+      if (!active) return
+      if (!error && data) {
+        setDistricts(data)
+      }
+      setLoadingLocations(false)
+    }
+
+    loadDistricts()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!record || districts.length === 0) return
+    const matched =
+      districts.find((d) => d.name_bn === record.district) ??
+      districts.find((d) => d.name_en === record.district) ??
+      districts[0]
+    if (matched && matched.id !== selectedDistrictId) {
+      setSelectedDistrictId(matched.id)
+    }
+  }, [record, districts, selectedDistrictId])
+
+  useEffect(() => {
+    if (!selectedDistrictId) {
+      setUpazilas([])
+      return
+    }
+    let active = true
+
+    async function loadUpazilas() {
+      const { data, error } = await supabase
+        .from('upazilas')
+        .select('id, district_id, name_bn, name_en')
+        .eq('district_id', selectedDistrictId)
+        .order('sort_order', { ascending: true })
+        .order('name_bn', { ascending: true })
+
+      if (!active) return
+      if (!error && data) {
+        setUpazilas(data)
+      }
+    }
+
+    loadUpazilas()
+    return () => {
+      active = false
+    }
+  }, [selectedDistrictId])
 
   useEffect(() => {
     if (!user) return
@@ -141,7 +226,7 @@ export default function MyBiodataPage() {
             : 'Failed to load your biodata.',
         )
       } else {
-        setRecord((data as PublicBiodata | null) ?? null)
+        setRecord((data as MyBiodataRecord | null) ?? null)
       }
 
       setLoadingRecord(false)
@@ -169,6 +254,7 @@ export default function MyBiodataPage() {
         age: record.age,
         marital: record.marital,
         district: record.district,
+        upazila: record.upazila ?? null,
         education: record.education,
         profession: record.profession,
         about: record.about,
@@ -192,16 +278,18 @@ export default function MyBiodataPage() {
         ? `বায়োডাটা ${biodataCode(record.id)}-এর তথ্য সফলভাবে আপডেট করা হয়েছে।`
         : `Biodata ${biodataCode(record.id)} has been updated.`,
     )
+    router.refresh()
   }
 
   const handleDeleteBiodata = async () => {
-    if (!record || !user) return
+    if (!record || !user || deleting) return
 
     if (!confirmDelete) {
       setConfirmDelete(true)
       return
     }
 
+    setDeleting(true)
     setErrorMsg('')
     setStatusMsg('')
 
@@ -210,6 +298,8 @@ export default function MyBiodataPage() {
       .delete()
       .eq('id', record.id)
       .eq('user_id', user.id)
+
+    setDeleting(false)
 
     if (error) {
       setErrorMsg(
@@ -227,6 +317,7 @@ export default function MyBiodataPage() {
     )
     setRecord(null)
     setConfirmDelete(false)
+    router.refresh()
   }
 
   if (authChecking || !user) {
@@ -327,7 +418,7 @@ export default function MyBiodataPage() {
                 <input
                   type="number"
                   min={18}
-                  max={80}
+                  max={85}
                   value={record.age}
                   onChange={(e) => setRecord({ ...record, age: Number(e.target.value) || 18 })}
                   className="rounded-xl border border-[#D4AF37]/45 bg-[#FDF8F2]/50 px-3.5 py-2 text-sm text-[#2A1418] outline-none focus:border-[#7A1C24]"
@@ -354,13 +445,41 @@ export default function MyBiodataPage() {
               <label className="flex flex-col gap-1 text-xs font-semibold text-[#5C3A40]">
                 <span>{lang === 'bn' ? 'জেলা' : 'District'}</span>
                 <select
-                  value={record.district}
-                  onChange={(e) => setRecord({ ...record, district: e.target.value })}
+                  disabled={loadingLocations || districts.length === 0}
+                  value={selectedDistrictId}
+                  onChange={(e) => {
+                    const nextId = e.target.value
+                    setSelectedDistrictId(nextId)
+                    const found = districts.find((d) => d.id === nextId)
+                    if (found) {
+                      setRecord({ ...record, district: found.name_bn, upazila: '' })
+                    }
+                  }}
                   className="rounded-xl border border-[#D4AF37]/45 bg-[#FDF8F2]/50 px-3.5 py-2 text-sm text-[#2A1418] outline-none focus:border-[#7A1C24]"
                 >
                   {districts.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
+                    <option key={d.id} value={d.id}>
+                      {lang === 'bn' ? d.name_bn : d.name_en || d.name_bn}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs font-semibold text-[#5C3A40]">
+                <span>{lang === 'bn' ? 'থানা / উপজেলা' : 'Upazila / Thana'}</span>
+                <select
+                  disabled={upazilas.length === 0}
+                  value={record.upazila ?? ''}
+                  onChange={(e) => setRecord({ ...record, upazila: e.target.value })}
+                  className="rounded-xl border border-[#D4AF37]/45 bg-[#FDF8F2]/50 px-3.5 py-2 text-sm text-[#2A1418] outline-none focus:border-[#7A1C24]"
+                >
+                  {record.upazila &&
+                    !upazilas.some((u) => u.name_bn === record.upazila) && (
+                      <option value={record.upazila}>{record.upazila}</option>
+                    )}
+                  {upazilas.map((u) => (
+                    <option key={u.id} value={u.name_bn}>
+                      {lang === 'bn' ? u.name_bn : u.name_en || u.name_bn}
                     </option>
                   ))}
                 </select>
@@ -400,7 +519,7 @@ export default function MyBiodataPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || deleting}
                 className="inline-flex items-center gap-2 rounded-full bg-[#7A1C24] px-6 py-2.5 text-sm font-semibold text-[#FDF8F2] transition hover:bg-[#5E131A] disabled:opacity-60"
               >
                 <Pencil className="size-4 text-[#D4AF37]" aria-hidden="true" />
@@ -415,17 +534,22 @@ export default function MyBiodataPage() {
 
               <button
                 type="button"
+                disabled={deleting || saving}
                 onClick={handleDeleteBiodata}
-                className="inline-flex items-center gap-2 rounded-full border border-red-300 bg-red-50 px-5 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+                className="inline-flex items-center gap-2 rounded-full border border-red-300 bg-red-50 px-5 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
               >
                 <Trash2 className="size-4" aria-hidden="true" />
-                {confirmDelete
+                {deleting
                   ? lang === 'bn'
-                    ? 'নিশ্চিত ডিলিট করুন'
-                    : 'Confirm Delete'
-                  : lang === 'bn'
-                    ? 'বায়োডাটা ডিলিট করুন'
-                    : 'Delete Biodata'}
+                    ? 'ডিলিট হচ্ছে...'
+                    : 'Deleting...'
+                  : confirmDelete
+                    ? lang === 'bn'
+                      ? 'নিশ্চিত ডিলিট করুন'
+                      : 'Confirm Delete'
+                    : lang === 'bn'
+                      ? 'বায়োডাটা ডিলিট করুন'
+                      : 'Delete Biodata'}
               </button>
             </div>
           </form>
